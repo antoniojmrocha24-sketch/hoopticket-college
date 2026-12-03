@@ -99,7 +99,7 @@ td.num,th.num{text-align:right}td.num{font:600 1.05rem var(--display)}
 /* treinadores */
 /* coaches table + side panel */
 .ct-lay{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
-.ct-lay.open{grid-template-columns:minmax(0,1fr) minmax(480px,50%)}
+.ct-lay.open{grid-template-columns:fit-content(560px) minmax(480px,1fr)}
 .ct-tbl{overflow:auto;height:calc(100vh - 290px);min-height:380px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 .ct-tbl th{position:sticky;top:0;z-index:1;background:var(--panel);user-select:none}
 .ct-tbl th .ar{opacity:.55}
@@ -950,13 +950,13 @@ function viewTrein(){
       [{v:"",l:"No owner"}, ...donoOpts().slice(1)].map(o => el("option",{value:o.v,selected:o.v===donoCoach(x) || null}, o.l)))
     : el("span",{class:donoCoach(x) ? "" : "meta"}, donoCoach(x) ? (donoCoach(x) === S.uid ? "You" : nomeDe(donoCoach(x))) : "No owner");
   const tabela = el("div",{class:"ct-tbl",id:"ctTbl",onscroll:e=>{ S.ctTblScroll = e.target.scrollTop; }}, el("table",{},
-    el("thead",{}, el("tr",{}, th("nome","Coach"), th("escola","School","ct-sc"), th("etapa","Stage"), th("dono","Owner"), th("ult","Last contact","ct-x"), th("prox","Next step"), el("th",{class:"ct-x"},"Phone"))),
+    el("thead",{}, el("tr",{}, th("nome","Coach"), th("escola","School","ct-sc"), th("etapa","Stage"), th("dono","Owner"), th("ult","Last contact","ct-x"), th("prox","Next step","ct-x"), el("th",{class:"ct-x"},"Phone"))),
     el("tbody",{id:"ctTb"}, page.map(x => { const L = luzCoach(x);
       return el("tr",{"data-id":x.id,class:x.id === S.tSel ? "on" : "",tabindex:"0",onclick:()=>ctAbrir(x.id),onkeydown:e=>{ if (e.key === "Enter") ctAbrir(x.id); }},
         el("td",{class:"ct-nm"}, novosDe(x).length ? el("span",{class:"ndot",title:"New portal request","aria-label":"New portal request"}) : null, lz(L.c, L.t), el("b",{}, x.nome)),
         el("td",{class:"ct-sc"}, x.universidade || "—"),
         el("td",{}, el("span",{class:"pill p-acc"}, STAGES[SIDX(etapaDe(x))][1]+(rondaDe(x) > 1 ? " · R"+rondaDe(x) : ""))),
-        el("td",{}, dono(x)), el("td",{class:"ct-x"}, ult(x)), el("td",{}, nxt(x)), el("td",{class:"ct-x meta"}, x.telefone || x.email || "—")); }))));
+        el("td",{}, dono(x)), el("td",{class:"ct-x"}, ult(x)), el("td",{class:"ct-x"}, nxt(x)), el("td",{class:"ct-x meta"}, x.telefone || x.email || "—")); }))));
   const foot = el("div",{class:"ct-foot"}, el("span",{}, list.length ? "Showing "+(pg*CT_PG+1)+"–"+(pg*CT_PG+page.length)+" of "+list.length : "No coaches match"),
     paginas > 1 ? el("span",{class:"chips"}, el("button",{class:"btn sm",type:"button",disabled:pg === 0 || null,onclick:()=>{ S.tPg = pg-1; S.ctTblScroll = 0; render(); }},"‹ Prev"), el("b",{}, (pg+1)+" / "+paginas),
       el("button",{class:"btn sm",type:"button",disabled:pg >= paginas-1 || null,onclick:()=>{ S.tPg = pg+1; S.ctTblScroll = 0; render(); }},"Next ›")) : null);
