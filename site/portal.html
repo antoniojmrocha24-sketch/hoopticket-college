@@ -35,6 +35,14 @@ aside{flex:1 1 280px;max-width:100%;display:grid;gap:14px}
 @media (max-width:860px){aside{order:2}}
 @media (max-width:560px){.steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.step{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px;font-size:12px}.step span span{display:none}.step .n{font-size:22px}}
 main{flex:999 1 560px;min-width:0;display:grid;gap:14px;align-content:start}
+.slw{position:relative;display:grid;justify-items:end;gap:6px}
+.slbtn{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;box-shadow:inset 0 -3px 0 var(--fg);display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+.slbtn em{font-style:normal;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:#fff;color:var(--accent);display:grid;place-items:center;font-size:14px}
+.slbtn[aria-expanded="true"]{background:var(--fg)}
+#slbox{position:absolute;top:54px;right:0;z-index:15;width:min(360px,calc(100vw - 32px));gap:10px;border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset,0 16px 40px rgba(10,14,22,.25)}
+#slbox[hidden]{display:none}
+@media (max-width:700px){.slw{flex:1 1 100%;grid-template-columns:auto 1fr;align-items:center;justify-items:start}.slw .count{justify-self:end}#slbox{left:0;right:0;width:auto}}
+.slw .count{padding:2px 4px;background:none;font-size:13px;color:var(--muted)}.slw .count b{font-size:16px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px}
 h2{margin:0;font:400 22px/1.15 Graduate,serif;text-transform:uppercase}h2 em{font-style:normal;color:var(--accent)}
 .lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px}
@@ -116,14 +124,15 @@ h1{margin:6px 0 0;font:700 34px/1 Oswald,sans-serif;letter-spacing:.02em;text-tr
     </div>
     <div class="lay">
       <aside>
-        <section class="box" id="slbox" tabindex="-1" style="gap:10px;border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset;scroll-margin-top:16px"><h2>My shortlist <em id="sc">0</em></h2><div id="short"></div>
-          <button class="get" id="getPdf" type="button" disabled><span style="display:block;font-size:17px">Send me the info &amp; call me</span></button>
-          <p style="margin:0;font-size:13px;color:var(--muted)">We email you one PDF profile per player. A Hoopticket agent calls you within 1–2 business days to talk about them.</p></section>
         <section class="box" id="myreq" style="gap:6px;scroll-margin-top:16px"><h2>My requests <em id="rc">0</em></h2><p style="margin:0;font-size:13px;color:var(--muted)">Where each request stands: requested, profiles emailed, we called you, closed.</p><div id="reqs"></div></section>
       </aside>
       <main>
         <div class="top"><div><div class="kick">Hoopticket College <i>·</i> Prospects</div><h1>Matching <span>players</span></h1></div>
-          <div class="count" role="status" aria-live="polite"><b id="cnt">–</b><span id="cntt"></span></div></div>
+          <div class="slw"><button class="slbtn" id="slbtn" type="button" aria-expanded="false" aria-controls="slbox">★ My shortlist <em id="scb">0</em></button>
+        <section class="box" id="slbox" tabindex="-1" hidden role="dialog" aria-label="My shortlist"><h2>My shortlist <em id="sc">0</em></h2><div id="short"></div>
+          <button class="get" id="getPdf" type="button" disabled><span style="display:block;font-size:17px">Send me the info &amp; call me</span></button>
+          <p style="margin:0;font-size:13px;color:var(--muted)">We email you one PDF profile per player. A Hoopticket agent calls you within 1–2 business days to talk about them.</p></section>
+          <div class="count" role="status" aria-live="polite"><b id="cnt">–</b><span id="cntt"></span></div></div></div>
         <section class="fbar" aria-label="What do you need?"><div id="filters" class="fgrid"></div><button class="btn" id="reset" type="button">Clear</button></section>
         <div id="grid" class="grid"></div>
       </main>
@@ -173,7 +182,7 @@ function list(){const F=S.F;
    .sort((a,b)=>ORD.indexOf(a.posicao)-ORD.indexOf(b.posicao)||(num(b.pts)||0)-(num(a.pts)||0));
   $("#cnt").textContent=s.length;$("#cntt").textContent="of "+pool().length+" players match";
   $("#grid").innerHTML=s.length?s.map(j=>`<div class="card"><button class="copen" type="button" data-open="${esc(j.id)}" aria-label="Open ${esc(j.nome)}"><div class="img">${pic(j)}${j.posicao?`<span class="pos">${esc(j.posicao)}</span>`:""}${isUS(j)?'<span class="tag">US College</span>':""}</div><div class="nm">${esc(j.nome)}</div><div class="sb">${esc([j.nacionalidade,num(j.altura)?j.altura+" cm":"",num(j.pts)!=null?f1(j.pts)+" PPG":""].filter(Boolean).join(" · ")||"—")}</div></button>${asked(j.id)?'<div class="pick done" style="display:grid;place-items:center">Requested</div>':`<button class="pick${inShort(j.id)?" on":""}" type="button" data-short="${esc(j.id)}" aria-pressed="${inShort(j.id)}">${inShort(j.id)?"✓ Interested":"I’m interested"}</button>`}</div>`).join(""):'<div class="empty" style="grid-column:1/-1">No players match all filters yet. Try lowering the height or points.</div>';
-  const sl=short().map(id=>S.jog.find(y=>y.id===id)).filter(Boolean);$("#sc").textContent=sl.length;$("#getPdf").disabled=!sl.length;
+  const sl=short().map(id=>S.jog.find(y=>y.id===id)).filter(Boolean);$("#sc").textContent=sl.length;$("#scb").textContent=sl.length;$("#getPdf").disabled=!sl.length;
   $("#short").innerHTML=sl.length?sl.map(j=>`<div class="sl"><button class="rq" style="border:0;padding:0" type="button" data-open="${esc(j.id)}"><span><b>${esc(j.nome)}</b><br><small>${esc([L[j.posicao]||"",num(j.altura)?j.altura+" cm":""].filter(Boolean).join(" · "))}</small></span></button><button class="x" type="button" data-short="${esc(j.id)}" aria-label="Remove ${esc(j.nome)}">✕</button></div>`).join(""):'<p style="margin:0;font-size:14px;color:var(--muted)">Open a player and tap “I’m interested” to add them here.</p>';
   const r=lastReqs();$("#rc").textContent=r.length;
   $("#reqs").innerHTML=r.length?r.map(x=>{const j=S.jog.find(y=>y.id===x.j)||{nome:"Player"};return `<button class="rq" type="button" data-open="${esc(x.j)}"><span><b>${esc(j.nome)}</b><br><small>${esc([L[j.posicao]||"",stLine(x)].filter(Boolean).join(" · "))}</small></span>${stPill(x)}</button>`;}).join(""):'<p style="margin:0;font-size:14px;color:var(--muted)">Nothing requested yet. Add players to your shortlist and tap “Send me the info &amp; call me”.</p>';}
@@ -234,9 +243,13 @@ document.addEventListener("change",e=>{const c=e.target.closest("select[data-k]"
 document.addEventListener("click",e=>{const c=e.target.closest("button[data-k]");if(c){const k=c.dataset.k;S.F[k]=typeof S.F[k]==="number"?+c.dataset.v:c.dataset.v;filters();list();return;}
   const o=e.target.closest("[data-open]");if(o){S.open=o.dataset.open;show();return;}
   if(e.target.closest("[data-back]")){S.open=null;show();return;}
-  if(e.target.closest("[data-goshort]")){S.open=null;show();const b=$("#slbox");b.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});b.focus({preventScroll:true});b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),1600);return;}
+  if(e.target.closest("[data-goshort]")){S.open=null;show();scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});slOpen(true);const b=$("#slbox");b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),1600);return;}
   const sh=e.target.closest("[data-short]");if(sh){toggleShort(sh.dataset.short);return;}});
-$("#getPdf").onclick=confirmBox;
+$("#getPdf").onclick=()=>{slOpen(false);confirmBox();};
+function slOpen(on){const b=$("#slbox"),t=$("#slbtn");if(!b)return;b.hidden=!on;t.setAttribute("aria-expanded",on?"true":"false");if(on)b.focus({preventScroll:true});}
+$("#slbtn").onclick=()=>slOpen($("#slbox").hidden);
+document.addEventListener("click",e=>{const b=$("#slbox");if(b&&!b.hidden&&!e.target.closest(".slw"))slOpen(false);if(b&&!b.hidden&&e.target.closest("#slbox [data-open]"))slOpen(false);},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#slbox").hidden){slOpen(false);$("#slbtn").focus();}});
 $("#reset").onclick=()=>{S.F={origin:"ALL",pos:"ALL",minH:0,minP:0,nat:"ALL",ent:"ALL"};filters();list();};
 async function refresh(quiet){const [jog,me,st]=await Promise.all([window.hoop.portal.players(),window.hoop.portal.me(),window.hoop.ready]);
   S.email=(st&&st.session&&st.session.user&&st.session.user.email)||"";
