@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
   let uid: string | null = (await admin.rpc("user_id_by_email", { p_email: email })).data ?? null;
   let modo = "invite";
   if (!uid) {
-    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo, data: { nome } });
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo, data: { nome, papel } });   // papel picks the coach or team version of the email
     if (error) return out(502, { error: "Email could not be sent: " + error.message });
     uid = data.user.id;
   } else {
