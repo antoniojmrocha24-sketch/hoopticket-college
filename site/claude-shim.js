@@ -77,8 +77,10 @@
       if (error) throw fail(error);
     }
     async delete() {
-      const { error } = await sb.from("docs").delete().eq("path", this.path);
+      const { data, error } = await sb.from("docs").delete().eq("path", this.path).select("path");
       if (error) throw fail(error);
+      if (!data || !data.length) throw new Error("Not deleted: you may not have permission to delete this.");
+      localDel.forEach(f => f(this.path));                         // drop it on this screen at once, without waiting for realtime
     }
     async get() {
       const { data, error } = await sb.from("docs").select("id,data").eq("path", this.path).maybeSingle();
@@ -87,6 +89,7 @@
     }
   }
 
+  const localDel = new Set();
   class CollRef {
     constructor(name) { this.name = String(name).replace(/^\/+|\/+$/g, ""); }
     doc(id) { return new DocRef(this.name + "/" + (id || rid())); }
@@ -103,6 +106,7 @@
     onSnapshot(next, onError) {
       const map = new Map(); let stopped = false, loading = null;
       const emit = () => { if (!stopped) next(snap([...map.values()])); };
+      const onDel = k => { if (map.delete(k)) emit(); }; localDel.add(onDel);
       const load = () => loading || (loading = this.fetchAll().then(rows => {
         map.clear(); rows.forEach(r => map.set(r.path, r)); emit();
       }).catch(e => { if (onError) onError(e); }).finally(() => { loading = null; }));
@@ -118,7 +122,7 @@
       load();
       // Safety net if realtime is unavailable on the network: refresh every 2 minutes.
       const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 120000);
-      return () => { stopped = true; clearInterval(t); sb.removeChannel(ch); };
+      return () => { stopped = true; localDel.delete(onDel); clearInterval(t); sb.removeChannel(ch); };
     }
   }
 
