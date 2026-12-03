@@ -24,8 +24,16 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;font-size:14px}
 .step .n{font:30px/1 Graduate,serif;color:var(--accent)}.step span span{color:var(--muted)}
 .step.hot{background:var(--brand);border-color:var(--brand);color:#fff}.step.hot .n{color:#fff}.step.hot span span{color:#eef1ff}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fgrid{flex:1 1 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;min-width:0}
+.fsel{display:grid;gap:4px;min-width:0}.fsel .lbl{margin:0}
+.fsel select{min-height:40px;width:100%;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;color:var(--fg);font:inherit;font-size:14px}
+.fsel.on select{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;color:var(--accent);font-weight:600}
+@media (max-width:560px){.fgrid{grid-template-columns:1fr 1fr}.fbar .btn{width:100%}}
 .lay{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
 aside{flex:1 1 280px;max-width:100%;display:grid;gap:14px}
+@media (max-width:860px){aside{order:2}}
+@media (max-width:560px){.steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.step{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px;font-size:12px}.step span span{display:none}.step .n{font-size:22px}}
 main{flex:999 1 560px;min-width:0;display:grid;gap:14px;align-content:start}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px}
 h2{margin:0;font:400 22px/1.15 Graduate,serif;text-transform:uppercase}h2 em{font-style:normal;color:var(--accent)}
@@ -108,7 +116,6 @@ h1{margin:6px 0 0;font:700 34px/1 Oswald,sans-serif;letter-spacing:.02em;text-tr
     </div>
     <div class="lay">
       <aside>
-        <section class="box" aria-label="Filters"><h2>What do you need?</h2><div id="filters"></div><button class="btn" id="reset" type="button">Clear filters</button></section>
         <section class="box" id="slbox" tabindex="-1" style="gap:10px;border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset;scroll-margin-top:16px"><h2>My shortlist <em id="sc">0</em></h2><div id="short"></div>
           <button class="get" id="getPdf" type="button" disabled><span style="display:block;font-size:17px">Send me the info &amp; call me</span></button>
           <p style="margin:0;font-size:13px;color:var(--muted)">We email you one PDF profile per player. A Hoopticket agent calls you within 1–2 business days to talk about them.</p></section>
@@ -117,6 +124,7 @@ h1{margin:6px 0 0;font:700 34px/1 Oswald,sans-serif;letter-spacing:.02em;text-tr
       <main>
         <div class="top"><div><div class="kick">Hoopticket College <i>·</i> Prospects</div><h1>Matching <span>players</span></h1></div>
           <div class="count" role="status" aria-live="polite"><b id="cnt">–</b><span id="cntt"></span></div></div>
+        <section class="fbar" aria-label="What do you need?"><div id="filters" class="fgrid"></div><button class="btn" id="reset" type="button">Clear</button></section>
         <div id="grid" class="grid"></div>
       </main>
     </div>
@@ -159,7 +167,7 @@ function pool(){const g=(S.coach&&S.coach.genero)||"M";return S.jog.filter(j=>(j
 const entOf=j=>j.anoEntrada?(j.semestre||"Fall")+" "+j.anoEntrada:"";
 function filters(){const F=S.F,nats=[...new Set(pool().map(j=>j.nacionalidade).filter(Boolean))].sort(),ents=[...new Set(pool().map(entOf).filter(Boolean))].sort((a,b)=>a.slice(-4).localeCompare(b.slice(-4))||b.localeCompare(a));
   const G=[["origin","Player pool",[["ALL","All"],["US","American"],["EU","European / international"]]],["pos","Position",[["ALL","All"],...ORD.map(p=>[p,p])]],["minH","Minimum height",[[0,"Any"],[190,"190+ cm"],[195,"195+ cm"],[200,"200+ cm"],[205,"205+ cm"]]],["minP","Points per game",[[0,"Any"],[10,"10+"],[15,"15+"],[18,"18+"]]],["nat","Nationality",[["ALL","Any"],...nats.map(n=>[n,n])]],["ent","Available from",[["ALL","Any"],...ents.map(n=>[n,n])]]];
-  $("#filters").innerHTML=G.map(([k,l,o])=>`<div style="margin-bottom:14px"><div class="lbl">${l}</div><div class="chips" role="group" aria-label="${l}">${o.map(([v,t])=>`<button class="chip" type="button" data-k="${k}" data-v="${esc(v)}" aria-pressed="${F[k]===v}">${esc(t)}</button>`).join("")}</div></div>`).join("");}
+  $("#filters").innerHTML=G.map(([k,l,o])=>`<label class="fsel${String(F[k])!==String(o[0][0])?" on":""}"><span class="lbl">${l}</span><select data-k="${k}" aria-label="${l}">${o.map(([v,t])=>`<option value="${esc(v)}"${String(F[k])===String(v)?" selected":""}>${esc(t)}</option>`).join("")}</select></label>`).join("");}
 function list(){const F=S.F;
   const s=pool().filter(j=>(F.origin==="ALL"||(F.origin==="US")===isUS(j))&&(F.pos==="ALL"||j.posicao===F.pos)&&(num(j.altura)||0)>=F.minH&&(num(j.pts)||0)>=F.minP&&(F.nat==="ALL"||j.nacionalidade===F.nat)&&(F.ent==="ALL"||entOf(j)===F.ent))
    .sort((a,b)=>ORD.indexOf(a.posicao)-ORD.indexOf(b.posicao)||(num(b.pts)||0)-(num(a.pts)||0));
@@ -222,7 +230,8 @@ function confirmBox(){const sl=short().map(id=>S.jog.find(y=>y.id===id)).filter(
 function sentBox(a,b){const s=document.createElement("div");s.className="scrim";
   s.innerHTML=`<div class="sheet" role="dialog" aria-label="Request sent"><div class="kick">Hoopticket College</div><h2>Request sent</h2><p style="margin:0">${esc(a)}</p><p style="margin:0;color:var(--muted)">${esc(b)}</p><div style="display:flex;justify-content:flex-end"><button class="get" style="padding:0 22px" type="button" data-close>OK</button></div></div>`;
   document.body.append(s);s.addEventListener("click",e=>{if(e.target===s||e.target.closest("[data-close]"))s.remove();});}
-document.addEventListener("click",e=>{const c=e.target.closest("[data-k]");if(c){const k=c.dataset.k;S.F[k]=typeof S.F[k]==="number"?+c.dataset.v:c.dataset.v;filters();list();return;}
+document.addEventListener("change",e=>{const c=e.target.closest("select[data-k]");if(c){const k=c.dataset.k;S.F[k]=typeof S.F[k]==="number"?+c.value:c.value;filters();list();}});
+document.addEventListener("click",e=>{const c=e.target.closest("button[data-k]");if(c){const k=c.dataset.k;S.F[k]=typeof S.F[k]==="number"?+c.dataset.v:c.dataset.v;filters();list();return;}
   const o=e.target.closest("[data-open]");if(o){S.open=o.dataset.open;show();return;}
   if(e.target.closest("[data-back]")){S.open=null;show();return;}
   if(e.target.closest("[data-goshort]")){S.open=null;show();const b=$("#slbox");b.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});b.focus({preventScroll:true});b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),1600);return;}
