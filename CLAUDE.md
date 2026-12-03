@@ -12,7 +12,7 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
     Several "needs" per coach, each with criteria that filter players live; pipeline stages; contact log with mandatory next step + date; standard step timings (definicoes/prazos).
   - Players: full profile, 20-document checklist, eligibility traffic light, YouTube links (season highlights + full game), placement checklist (11 steps).
   - Final OK (admin only) → António makes the coach PDF + Gmail draft; interns send and log.
-  - Team: automatic work log per person, deadlines met %, approve / request changes, Access (Intern 1 / Intern 2 / Full view), Step timings.
+  - Team (fits one screen): person cards (Everyone, admin, full view, interns A–Z; click to filter) + tabs Review / Steps / Late / Deadlines met / Settings (Access, Step timings, Coach owners).
 - `site/portal.html` – Coach Portal: coaches browse players, mark "I'm interested", request a PDF; requests show up in the dashboard (Portal requests).
 - `tools/pdf/build_pdf.py` – one-page-per-player coach PDF (HTML → PDF with headless Chrome). `build_email.py` – email HTML/text for the Gmail draft.
 - `tools/guide/build_guide.py` – the dashboard guide/presentation PDF.
