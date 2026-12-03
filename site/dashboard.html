@@ -1704,12 +1704,14 @@ function viewTeam(){
   const who = S.teamWho || "all", rv = S.teamRv || "all", tab = S.teamTab || "review";
   const P = prazos();
   const ids = [...new Set([...S.slots.map(x => x.uid), ...S.gestores, ...S.tar.map(t => t.autor), ...P.done.map(x => x.por), ...P.abertos.map(x => x.por), ...S.trein.map(donoCoach)].filter(x => x && x !== S.uid))];
-  if (P.abertos.some(x => x.por === S.uid) || S.trein.some(t => donoCoach(t) === S.uid)) ids.unshift(S.uid);
+  Object.entries(S.membros || {}).forEach(([id,m]) => { if (id !== S.uid && m && m.papel !== "coach" && !ids.includes(id)) ids.push(id); });
+  if (S.uid) ids.unshift(S.uid);
   const vagos = S.slots.filter(x => !x.uid);
-  const grupo = id => id === S.uid ? 0 : S.gestores.includes(id) ? 1 : slotDe(id) ? 2 : 3;
+  const isAdm = id => ((S.membros || {})[id] || {}).papel === "owner";
+  const grupo = id => id === S.uid ? 0 : (isAdm(id) || S.gestores.includes(id)) ? 1 : slotDe(id) ? 2 : 3;
   const nomeOrd = id => (S.names[id] || nomeDe(id) || "").toLowerCase();
   ids.sort((a,b) => grupo(a) - grupo(b) || nomeOrd(a).localeCompare(nomeOrd(b)));
-  const papelDe = id => id === S.uid ? "Admin" : slotDe(id) ? slotDe(id).label : S.gestores.includes(id) ? "Full view" : "Team";
+  const papelDe = id => id === S.uid || isAdm(id) ? "Admin" : slotDe(id) ? slotDe(id).label : S.gestores.includes(id) ? "Full view" : "Team";
   const pctCor = pct => pct==null ? "var(--fg)" : pct>=80 ? "#1f9d55" : pct>=50 ? "var(--warn)" : "var(--bad)";
   const stats = id => { const sel = x => id === "all" || x === id;
     const feitos = P.done.filter(x => sel(x.por)), ok = feitos.filter(x => x.atraso === 0).length;
