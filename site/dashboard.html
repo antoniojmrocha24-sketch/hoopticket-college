@@ -97,6 +97,31 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
 tbody tr{cursor:pointer}tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 td.num,th.num{text-align:right}td.num{font:600 1.05rem var(--display)}
 /* treinadores */
+/* coaches table + side panel */
+.ct-lay{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.ct-lay.open{grid-template-columns:minmax(0,1fr) minmax(480px,50%)}
+.ct-tbl{overflow:auto;height:calc(100vh - 290px);min-height:380px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.ct-tbl th{position:sticky;top:0;z-index:1;background:var(--panel);user-select:none}
+.ct-tbl th .ar{opacity:.55}
+.ct-tbl td{padding:8px}
+.ct-tbl tr.on td{background:var(--accent-soft)}.ct-tbl tr.on td:first-child{box-shadow:inset 4px 0 0 var(--brand)}
+.ct-tbl tr:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.ct-nm .lz{width:10px;height:10px;margin-right:6px;vertical-align:1px}
+.ct-sc{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.ct-own{min-height:32px;padding:2px 6px;font-size:.85rem;width:auto}
+.ct-lay.open .ct-x{display:none}.ct-lay.open .ct-sc{max-width:140px}
+.ct-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.ct-dr{position:sticky;top:12px;height:calc(100vh - 220px);min-height:420px;overflow:auto;overscroll-behavior:contain;border-radius:var(--r)}
+.ct-dr .tr-main{gap:12px}
+.ct-dr .thead{position:sticky;top:0;z-index:2}
+.ct-nav{display:flex;gap:6px;align-items:center;flex:1 1 100%}.ct-nav .meta{flex:1}.ct-nav .btn{min-width:36px}
+.ct-hsel{background:var(--accent-soft);color:inherit;border:0;border-radius:8px;padding:4px 8px;font:inherit;font-size:.85rem}
+.thead .ct-hsel{background:#1d2645;color:#fff}
+.ct-tabs{display:flex;border-bottom:1px solid var(--line)}
+.ct-tabs button{flex:1;min-height:44px;border:0;background:transparent;font:600 .95rem var(--body,inherit);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.ct-tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--brand)}
+@media (max-width:1000px){.ct-lay.open{grid-template-columns:minmax(0,1fr)}
+  .ct-dr{position:fixed;inset:0;z-index:50;height:auto;min-height:0;border-radius:0;background:var(--bg);padding:0 12px 24px}}
 .tr-lay{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:900px){.tr-lay{grid-template-columns:1fr}}
 .tr-list{display:grid;gap:8px;position:sticky;top:12px}
@@ -889,26 +914,68 @@ function guardarNeeds(t, needs, now_){
   };
   if (now_) go_(); else saveTimer = setTimeout(go_, 700);
 }
-function viewTrein(){
-  const list = S.trein.filter(t => !S.tq || norm([t.nome,t.universidade,t.divisao,t.cidade].join(" ")).includes(norm(S.tq))).sort(byName);
-  if (!S.trein.some(t => t.id === S.tSel)) S.tSel = (S.trein.slice().sort((a,b) => LZ_ORD[luzCoach(a).c] - LZ_ORD[luzCoach(b).c] || byName(a,b))[0] || {}).id || null;
-  const t = S.trein.find(x => x.id === S.tSel);
-  return el("section",{style:"display:grid;gap:12px"},
-    el("div",{class:"sechead"}, el("div",{}, el("h2",{},"Coaches"), el("p",{class:"hint"},"Add one need per position the coach wants. Each need has its own criteria and its own list of players who fit.")),
-      S.canWrite ? el("button",{class:"btn primary",type:"button",onclick:()=>openCoach()},"+ New coach") : null),
-    !S.trein.length ? emptyBox("No coaches yet. Add a coach and what they are looking for.","Add coach",()=>openCoach()) :
-    el("div",{class:"tr-lay"},
-      el("aside",{class:"tr-list","aria-label":"Coaches"},
-        S.trein.length > 5 ? el("input",{class:"search",id:"tq",type:"search",placeholder:"Search coaches…",value:S.tq,oninput:e=>{ S.tq = e.target.value; const p = e.target.selectionStart; render(); const i = $("#tq"); if (i){ i.focus(); i.setSelectionRange(p,p); } }}) : null,
-        el("select",{class:"inp","aria-label":"Filter by stage",style:"width:100%",onchange:e=>{ S.stF = e.target.value; render(); }},
-          [["all","All stages"], ...STAGES.filter(([k]) => S.trein.some(x => etapaDe(x) === k))].map(([v,l]) => el("option",{value:v,selected:(S.stF||"all")===v || null}, l+" ("+(v === "all" ? S.trein.length : S.trein.filter(x => etapaDe(x) === v).length)+")"))),
-        list.filter(x => (S.stF||"all") === "all" || etapaDe(x) === S.stF).sort((a,b) => LZ_ORD[luzCoach(a).c] - LZ_ORD[luzCoach(b).c] || byName(a,b)).map(x => { const on = openNeeds(x), L = luzCoach(x);
-          return el("button",{class:"tcard",type:"button","aria-pressed":String(x.id===S.tSel),onclick:()=>{ S.tSel = x.id; render(); if (innerWidth < 900){ const m = document.querySelector(".tr-main"); if (m) m.scrollIntoView({behavior:"smooth", block:"start"}); } }},
-            el("span",{title:L.t}, el("b",{}, novosDe(x).length ? el("span",{class:"ndot",title:"New portal request","aria-label":"New portal request"}) : null, lz(L.c, L.t), x.nome), el("span",{class:"meta"}, el("span",{style:"color:var(--accent);font-weight:600"}, STAGES[SIDX(etapaDe(x))][1]+(rondaDe(x) > 1 ? " · R"+rondaDe(x) : "")), x.universidade ? " · "+x.universidade : "", " · "+(donoCoach(x) ? (donoCoach(x) === S.uid ? "You" : nomeDe(donoCoach(x))) : "No owner"))),
-            el("span",{class:"cnt"}, on.length ? matchesCoach(x) : "—", el("small",{},"match"))); })),
-      t ? coachPanel(t) : el("div",{class:"empty"},"Pick a coach.")));
+const CT_F = [["all","All"],["mine","Mine"],["none","No owner"],["late","Late"],["never","Never contacted"],["portal","Portal request"]];
+const ctLate = t => { const d = proxFU(t); return !!d && diasAte(d) < 0 && !["committed","lost"].includes(etapaDe(t)); };
+const ctPortal = t => portalDe(t).some(r => estadoDe(r) === "new");
+const ctFiltro = (t, f) => f === "mine" ? donoCoach(t) === S.uid : f === "none" ? !donoCoach(t) : f === "late" ? ctLate(t) : f === "never" ? !histDe(t).length : f === "portal" ? ctPortal(t) : true;
+const CT_PG = 50;
+function ctLista(){
+  const q = norm(S.tq || ""), f = S.tF || (S.isMgr ? "all" : "mine");
+  const k = S.tSort || "prox", d = S.tDir || 1;
+  const val = t => k === "nome" ? norm(t.nome) : k === "escola" ? norm(t.universidade||"") : k === "etapa" ? String(SIDX(etapaDe(t))).padStart(2,"0") : k === "dono" ? norm(donoCoach(t) ? nomeDe(donoCoach(t)) : "~") : k === "ult" ? ((histDe(t)[0]||{}).data || "") : (proxFU(t) && !["committed","lost"].includes(etapaDe(t)) ? proxFU(t) : (histDe(t).length ? "~" : "0"));
+  return S.trein.filter(t => (!q || norm([t.nome,t.universidade,t.divisao,t.cidade,t.telefone,t.email].join(" ")).includes(q)) && ctFiltro(t, f))
+    .sort((a,b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * d || byName(a,b); });
 }
-function coachPanel(t){
+function ctAbrir(id){ S.tSel = id; S.ctDrScroll = 0; render(); requestAnimationFrame(() => { const r = document.querySelector('#ctTb tr[data-id="'+id+'"]'); if (r) r.scrollIntoView({block:"nearest"}); }); }
+function ctFechar(){ S.tSel = null; render(); }
+function ctPasso(n){ const l = ctLista(), i = l.findIndex(t => t.id === S.tSel), j = Math.min(l.length-1, Math.max(0, i+n)); if (l[j] && l[j].id !== S.tSel){ const pg = Math.floor(j / CT_PG); if (pg !== (S.tPg||0)) S.tPg = pg; ctAbrir(l[j].id); } }
+document.addEventListener("keydown", e => {
+  if (S.view !== "trein" || !S.tSel || document.querySelector(".modal-back,[role=dialog]") || (e.target.closest && e.target.closest("input,select,textarea,[contenteditable]"))) return;
+  if (e.key === "ArrowDown"){ e.preventDefault(); ctPasso(1); } else if (e.key === "ArrowUp"){ e.preventDefault(); ctPasso(-1); } else if (e.key === "Escape") ctFechar();
+});
+function viewTrein(){
+  if (S.tSel && !S.trein.some(t => t.id === S.tSel)) S.tSel = null;
+  const f = S.tF || (S.isMgr ? "all" : "mine");
+  const list = ctLista(), paginas = Math.max(1, Math.ceil(list.length / CT_PG));
+  if ((S.tPg||0) >= paginas) S.tPg = paginas - 1;
+  const pg = S.tPg || 0, page = list.slice(pg*CT_PG, pg*CT_PG + CT_PG);
+  const t = S.trein.find(x => x.id === S.tSel);
+  const th = (k, l, cls) => el("th",{class:cls||"",style:"cursor:pointer",onclick:()=>{ S.tDir = S.tSort === k ? -(S.tDir||1) : 1; S.tSort = k; render(); }}, l, el("span",{class:"ar"}, (S.tSort||"prox") === k ? ((S.tDir||1) > 0 ? " ▲" : " ▼") : " ↕"));
+  const nxt = x => { const d = proxFU(x); if (["committed","lost"].includes(etapaDe(x))) return el("span",{class:"meta"},"—");
+    if (!histDe(x).length) return el("span",{style:"color:var(--bad);font-weight:600"},"First contact");
+    if (!d) return el("span",{class:"meta"},"Not planned"); const n = diasAte(d), a = proxAcao(x) || "Follow-up";
+    return el("span",{style: n < 0 ? "color:var(--bad);font-weight:600" : n === 0 ? "color:var(--warn);font-weight:600" : ""}, (n < 0 ? "Late · " : n === 0 ? "Today · " : "")+a+" · "+fmtD(d)); };
+  const ult = x => { const h = histDe(x)[0]; return h ? fmtD(h.data) : "—"; };
+  const dono = x => S.isMgr && S.canWrite ? el("select",{class:"inp ct-own","aria-label":"Owner of "+x.nome,onclick:e=>e.stopPropagation(),onkeydown:e=>e.stopPropagation(),onchange:e=>setDono(x, e.target.value)},
+      [{v:"",l:"No owner"}, ...donoOpts().slice(1)].map(o => el("option",{value:o.v,selected:o.v===donoCoach(x) || null}, o.l)))
+    : el("span",{class:donoCoach(x) ? "" : "meta"}, donoCoach(x) ? (donoCoach(x) === S.uid ? "You" : nomeDe(donoCoach(x))) : "No owner");
+  const tabela = el("div",{class:"ct-tbl",id:"ctTbl",onscroll:e=>{ S.ctTblScroll = e.target.scrollTop; }}, el("table",{},
+    el("thead",{}, el("tr",{}, th("nome","Coach"), th("escola","School","ct-sc"), th("etapa","Stage"), th("dono","Owner"), th("ult","Last contact","ct-x"), th("prox","Next step"), el("th",{class:"ct-x"},"Phone"))),
+    el("tbody",{id:"ctTb"}, page.map(x => { const L = luzCoach(x);
+      return el("tr",{"data-id":x.id,class:x.id === S.tSel ? "on" : "",tabindex:"0",onclick:()=>ctAbrir(x.id),onkeydown:e=>{ if (e.key === "Enter") ctAbrir(x.id); }},
+        el("td",{class:"ct-nm"}, novosDe(x).length ? el("span",{class:"ndot",title:"New portal request","aria-label":"New portal request"}) : null, lz(L.c, L.t), el("b",{}, x.nome)),
+        el("td",{class:"ct-sc"}, x.universidade || "—"),
+        el("td",{}, el("span",{class:"pill p-acc"}, STAGES[SIDX(etapaDe(x))][1]+(rondaDe(x) > 1 ? " · R"+rondaDe(x) : ""))),
+        el("td",{}, dono(x)), el("td",{class:"ct-x"}, ult(x)), el("td",{}, nxt(x)), el("td",{class:"ct-x meta"}, x.telefone || x.email || "—")); }))));
+  const foot = el("div",{class:"ct-foot"}, el("span",{}, list.length ? "Showing "+(pg*CT_PG+1)+"–"+(pg*CT_PG+page.length)+" of "+list.length : "No coaches match"),
+    paginas > 1 ? el("span",{class:"chips"}, el("button",{class:"btn sm",type:"button",disabled:pg === 0 || null,onclick:()=>{ S.tPg = pg-1; S.ctTblScroll = 0; render(); }},"‹ Prev"), el("b",{}, (pg+1)+" / "+paginas),
+      el("button",{class:"btn sm",type:"button",disabled:pg >= paginas-1 || null,onclick:()=>{ S.tPg = pg+1; S.ctTblScroll = 0; render(); }},"Next ›")) : null);
+  const idx = list.findIndex(x => x.id === S.tSel);
+  const nav = t ? {pos: idx >= 0 ? (idx+1)+" of "+list.length : "", prev:()=>ctPasso(-1), next:()=>ctPasso(1), close:ctFechar} : null;
+  const out = el("section",{style:"display:grid;gap:12px"},
+    el("div",{class:"sechead"}, el("div",{}, el("h2",{},"Coaches"), el("p",{class:"hint"},"Click a coach to open their pipeline, contacts and needs. ↑ ↓ moves between coaches, Esc closes.")),
+      S.canWrite ? el("button",{class:"btn primary",type:"button",onclick:()=>openCoach()},"+ New coach") : null),
+    !S.trein.length ? emptyBox("No coaches yet. Add a coach and what they are looking for.","Add coach",()=>openCoach()) : [
+    el("div",{class:"chips"},
+      el("input",{class:"search",id:"tq",type:"search",placeholder:"Search name, school or phone…",value:S.tq,oninput:e=>{ S.tq = e.target.value; S.tPg = 0; const p = e.target.selectionStart; render(); const i = $("#tq"); if (i){ i.focus(); i.setSelectionRange(p,p); } }}),
+      CT_F.map(([v,l]) => el("button",{class:"chip",type:"button","aria-pressed":String(f===v),onclick:()=>{ S.tF = v; S.tPg = 0; S.ctTblScroll = 0; render(); }}, l, el("span",{class:"c"}, S.trein.filter(x => ctFiltro(x, v)).length)))),
+    el("div",{class:"ct-lay"+(t ? " open" : "")},
+      el("div",{style:"display:grid;gap:8px;min-width:0"}, list.length ? tabela : el("div",{class:"empty"},"No coaches match this filter."), foot),
+      t ? el("aside",{class:"ct-dr",id:"ctDr","aria-label":"Coach "+t.nome,onscroll:e=>{ S.ctDrScroll = e.target.scrollTop; }}, coachPanel(t, nav)) : null)]);
+  requestAnimationFrame(() => { const a = $("#ctTbl"), b = $("#ctDr"); if (a) a.scrollTop = S.ctTblScroll || 0; if (b) b.scrollTop = S.ctDrScroll || 0; });
+  return out;
+}
+function coachPanel(t, nav){
   if (novosDe(t).length) setTimeout(() => marcarVisto(t), 0);
   const needs = needsDe(t);
   let idx = needs.findIndex(n => n.id === S.nSel[t.id]); if (idx < 0) idx = 0;
@@ -965,17 +1032,21 @@ function coachPanel(t){
   const fld = (l, c, w) => el("div",{class:"fld"+(w?" wide":"")}, el("span",{},l), c);
   const mm = (a, b, pa, pb) => el("div",{class:"minmax"}, nInp(a,pa), el("span",{class:"meta"},"to"), nInp(b,pb));
   const contactos = [t.email, t.telefone].filter(Boolean).join(" · ");
+  const tab = S.tTab === "needs" ? "needs" : "pipe";
+  const dono = S.isMgr && S.canWrite ? el("label",{class:"meta",style:"display:flex;gap:6px;align-items:center"}, "Owner",
+      el("select",{class:"ct-hsel","aria-label":"Owner of "+t.nome,onchange:e=>setDono(t, e.target.value)}, [{v:"",l:"No owner"}, ...donoOpts().slice(1)].map(o => el("option",{value:o.v,selected:o.v===donoCoach(t) || null}, o.l))))
+    : el("span",{class:"meta"}, "Owner: "+(donoCoach(t) ? nomeDe(donoCoach(t)) : "nobody"));
+  const tabBar = el("div",{class:"ct-tabs",role:"tablist"},
+    [["pipe","Pipeline & contacts"],["needs","Needs · "+openNeeds(t).length]].map(([v,l]) => el("button",{role:"tab",type:"button","aria-selected":String(tab===v),onclick:()=>{ S.tTab = v; S.ctDrScroll = 0; render(); }}, l)));
   return el("div",{class:"tr-main"},
-    el("div",{class:"thead"}, el("div",{}, el("h2",{}, t.nome), el("div",{class:"meta"}, [t.cargo, t.universidade, t.divisao, t.genero==="F" ? "Women's" : "Men's"].filter(Boolean).join(" · ")+(contactos ? " · "+contactos : ""))),
-      el("div",{class:"chips"}, S.canWrite && S.isMgr && openNeeds(t).length ? el("button",{class:"btn sm primary",type:"button",style:"border-color:var(--brand)",onclick:()=>okFinal(t)},"Final OK") : null,
+    el("div",{class:"thead"},
+      nav ? el("div",{class:"ct-nav"}, el("span",{class:"meta"}, nav.pos), el("button",{class:"btn sm",type:"button","aria-label":"Previous coach",onclick:nav.prev},"‹"), el("button",{class:"btn sm",type:"button","aria-label":"Next coach",onclick:nav.next},"›"), el("button",{class:"btn sm",type:"button","aria-label":"Close",onclick:nav.close},"✕")) : null,
+      el("div",{style:"flex:1 1 100%"}, el("h2",{}, t.nome), el("div",{class:"meta"}, [t.cargo, t.universidade, t.divisao, t.genero==="F" ? "Women's" : "Men's"].filter(Boolean).join(" · ")+(contactos ? " · "+contactos : ""))),
+      el("div",{class:"chips",style:"flex:1 1 100%"}, dono, el("span",{style:"flex:1"}), S.canWrite && S.isMgr && openNeeds(t).length ? el("button",{class:"btn sm primary",type:"button",style:"border-color:var(--brand)",onclick:()=>okFinal(t)},"Final OK") : null,
         S.canWrite && openNeeds(t).length ? el("button",{class:"btn sm",type:"button",onclick:()=>partilharNeeds(t)},"Copy all needs") : null,
         el("button",{class:"btn sm",type:"button",onclick:()=>openCoach(t)},"Edit coach"))),
-    escolaRow(t),
-    okBanner(t),
-    portalBox(t),
-    colBox(t),
-    pipeBox(t),
-    tabs,
+    tabBar,
+    tab === "pipe" ? [portalBox(t), pipeBox(t, true), colBox(t), escolaRow(t)] : [okBanner(t), tabs,
     !critAberto ? el("section",{class:"box",style:"gap:8px"},
       el("div",{class:"row"}, el("div",{class:"chips"}, el("span",{class:"label"},"Looking for"), resumoPed(p).length ? resumoPed(p).map(x => el("span",{class:"pill p-acc"}, x)) : el("span",{class:"meta"},"No criteria yet")),
         S.canWrite ? el("button",{class:"btn sm",type:"button",onclick:()=>{ S.critOpen[critKey] = true; render(); }},"Edit criteria") : null)) :
@@ -1001,7 +1072,7 @@ function coachPanel(t){
         fld("Eligibility", elegSel),
         fld("English", engChk),
         fld("Sent players", envChk))),
-    sum, resBox);
+    sum, resBox]);
 }
 function mcard(t, j, falha){
   const env = enviadosDe(t).find(e => e.j === j.id);
@@ -1417,10 +1488,10 @@ function viewPipe(){
             el("button",{type:"button",onclick:()=>openContact(t)},"+ Log"),
             el("button",{type:"button","aria-label":"Next stage",disabled:i===STAGES.length-1 || null,onclick:()=>setEtapa(t, STAGES[i+1][0])},"›")) : null))); })));
 }
-function pipeBox(t){
+function pipeBox(t, abrir){
   const k = etapaDe(t), i = SIDX(k), hs = histDe(t), L = luzCoach(t);
   S.pipeOpen = S.pipeOpen || {};
-  const aberto = !!S.pipeOpen[t.id];
+  const aberto = abrir ? S.pipeOpen[t.id] !== false : !!S.pipeOpen[t.id];
   const head = el("div",{class:"row"},
     el("button",{class:"luzbar",type:"button","aria-expanded":String(aberto),style:"flex:1 1 260px",onclick:()=>{ S.pipeOpen[t.id] = !aberto; render(); }},
       lz(L.c, L.t), el("span",{}, el("b",{}, STAGES[i][1]+(rondaDe(t) > 1 ? " · Round "+rondaDe(t) : "")), el("span",{class:"meta",style:"display:block"}, histDe(t).length ? L.t+" · "+lastTxt(t) : L.t)), el("span",{class:"meta"}, aberto ? "Hide ▴" : "Pipeline ▾")),
