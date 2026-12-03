@@ -99,7 +99,8 @@ td.num,th.num{text-align:right}td.num{font:600 1.05rem var(--display)}
 /* treinadores */
 /* coaches table + side panel */
 .ct-lay{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
-.ct-lay.open{grid-template-columns:fit-content(560px) minmax(480px,1fr)}
+.ct-lay.open{grid-template-columns:max-content minmax(480px,1fr)}
+.ct-lay.open .ct-tbl{overflow-x:hidden}
 .ct-tbl{overflow:auto;height:calc(100vh - 290px);min-height:380px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 .ct-tbl th{position:sticky;top:0;z-index:1;background:var(--panel);user-select:none}
 .ct-tbl th .ar{opacity:.55}
