@@ -209,7 +209,7 @@ function page(){const j=S.jog.find(x=>x.id===S.open);if(!j){S.open=null;return s
    <p style="margin:0;font-size:13px;color:var(--muted)">Player contacts and documents are shared by Hoopticket after your request.</p></div>`;}
 function show(){$("#list").hidden=!!S.open;$("#page").hidden=!S.open;if(S.open)page();else{filters();list();}window.scrollTo({top:0});}
 async function toggleShort(id){if(!S.coach||asked(id))return;const on=inShort(id);const l=on?short().filter(x=>x!==id):short().concat([id]);
-  try{await window.hoop.portal.setShortlist(l);S.coach.shortlist=l;show();toast(on?"Removed from your shortlist":"Added to your shortlist");}catch(e){toast("Could not save. Try again.");}}
+  try{await window.hoop.portal.setShortlist(l);S.coach.shortlist=l;const y=scrollY;if(S.open)page();else list();scrollTo({top:y});const f=document.querySelector(`[data-short="${CSS.escape(id)}"]`);if(f)f.focus({preventScroll:true});toast(on?"Removed from your shortlist":"Added to your shortlist");}catch(e){toast("Could not save. Try again.");}}
 const addDays=n=>{const d=new Date();let k=0;while(k<n){d.setDate(d.getDate()+1);if(d.getDay()%6)k++;}return d.toISOString().slice(0,10);};
 function confirmBox(){const sl=short().map(id=>S.jog.find(y=>y.id===id)).filter(Boolean);if(!sl.length)return;const tel=String(S.coach.telefone||"").trim();
   const s=document.createElement("div");s.className="scrim";s.innerHTML=`<form class="sheet" role="dialog" aria-label="Send me the info and call me">
