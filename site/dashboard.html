@@ -126,6 +126,7 @@ td.num,th.num{text-align:right}td.num{font:600 1.05rem var(--display)}
 .ct-tbl th{position:sticky;top:0;z-index:1;background:var(--panel);user-select:none}
 .ct-tbl th .ar{opacity:.55}
 .ct-tbl td{padding:5px 8px}
+.ct-role{margin-left:6px;font-size:.72rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .ct-tbl tr.on td{background:var(--accent-soft)}.ct-tbl tr.on td:first-child{box-shadow:inset 4px 0 0 var(--brand)}
 .ct-tbl tr:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .ct-nm .lz{width:10px;height:10px;margin-right:6px;vertical-align:1px}
@@ -746,6 +747,7 @@ function quickCoach(){
     field("College", el("input",{id:"q-uni",required:true,autocomplete:"off",placeholder:"e.g. Westfield College"}), "full"),
     field("Division", sel("q-div",[{v:"",l:"—"},...DIVS.map(x => ({v:x,l:x}))],"")),
     field("Team", sel("q-gen",[{v:"M",l:"Men's"},{v:"F",l:"Women's"}],"M")),
+    field("Role", sel("q-cargo", cargoOpts(""), "")),
     field("Email", el("input",{id:"q-mail",type:"email",autocomplete:"off"})),
     field("Phone / WhatsApp", el("input",{id:"q-tel",type:"tel",autocomplete:"off"})),
     acessoPortalBox({}, "q"),
@@ -760,7 +762,7 @@ function quickCoach(){
     if (contactado && !dIn.value){ toast("Set the next step date"); return; }
     const ano = val("q-ano");
     const needs = [...pos].map((p,i) => ({id:"n"+Date.now().toString(36)+i, nome:"", filled:false, pedido:{...PED0(), pos:[p], ano}}));
-    const d = {nome, universidade:uni, divisao:val("q-div"), genero:val("q-gen"), email:val("q-mail"), telefone:val("q-tel"), cargo:"", cidade:"", notas:"",
+    const d = {nome, universidade:uni, divisao:val("q-div"), genero:val("q-gen"), email:val("q-mail"), telefone:val("q-tel"), cargo:val("q-cargo"), cidade:"", notas:"",
       pedido:PED0(), needs, enviados:[], historico:[], atualizado:now(), criado:now(), atualizadoPor:S.uid||"", criadoPor:S.uid||"", responsavel:S.uid||"", responsavelEm:now(), ...portalFields("q", {})};
     let etapa = "lead";
     if (contactado){ const e = {id:"h"+Date.now().toString(36), tipo:val("q-tipo"), data:hoje(), nota:val("q-nota"), proximo:dIn.value, proximaAcao:acaoSel.value, por:S.uid||"", criado:now()};
@@ -986,7 +988,7 @@ function viewTrein(){
     el("thead",{}, el("tr",{}, th("nome","Coach"), th("escola","School","ct-sc"), th("etapa","Stage"), th("dono","Owner"), th("ult","Last contact","ct-x"), th("prox","Next step","ct-x"), el("th",{class:"ct-x"},"Phone"))),
     el("tbody",{id:"ctTb"}, page.map(x => { const L = luzCoach(x);
       return el("tr",{"data-id":x.id,class:x.id === S.tSel ? "on" : "",tabindex:"0",onclick:()=>ctAbrir(x.id),onkeydown:e=>{ if (e.key === "Enter") ctAbrir(x.id); }},
-        el("td",{class:"ct-nm"}, novosDe(x).length ? el("span",{class:"ndot",title:"New portal request","aria-label":"New portal request"}) : null, lz(L.c, L.t), el("b",{}, x.nome)),
+        el("td",{class:"ct-nm"}, novosDe(x).length ? el("span",{class:"ndot",title:"New portal request","aria-label":"New portal request"}) : null, lz(L.c, L.t), el("b",{}, x.nome), x.cargo ? el("span",{class:"ct-role"}, cargoCurto(x.cargo)) : null),
         el("td",{class:"ct-sc"}, x.universidade || "—"),
         el("td",{}, el("span",{class:"pill p-acc"}, STAGES[SIDX(etapaDe(x))][1]+(rondaDe(x) > 1 ? " · R"+rondaDe(x) : ""))),
         el("td",{}, dono(x)), el("td",{class:"ct-x"}, ult(x)), el("td",{class:"ct-x"}, nxt(x)), el("td",{class:"ct-x meta"}, x.telefone || x.email || "—")); }))));
@@ -1202,6 +1204,9 @@ function partilhar(js, t, texto){
 function modal(inner){ const s = el("div",{class:"scrim",onclick:e=>{ if (e.target===s) closeModal(); }}, inner); $("#modal").replaceChildren(s); document.body.style.overflow = "hidden"; }
 function closeModal(){ $("#modal").replaceChildren(); document.body.style.overflow = ""; }
 const field = (l, i, c) => el("label",{class:"f"+(c?" "+c:"")}, l, i);
+const CARGOS = ["Head Coach","Assistant Coach"];
+const cargoOpts = v => [{v:"",l:"—"}, ...CARGOS.map(x => ({v:x,l:x})), ...(v && !CARGOS.includes(v) ? [{v,l:v}] : [])];
+const cargoCurto = c => c === "Head Coach" ? "Head" : c === "Assistant Coach" ? "Assistant" : (c || "");
 const sel = (id, opts, v) => el("select",{id}, opts.map(o => el("option",{value:o.v,selected:o.v===v || null},o.l)));
 const val = id => (document.getElementById(id)?.value ?? "").trim();
 const numVal = id => { const v = val(id).replace(",","."); return v === "" || isNaN(+v) ? "" : +v; };
@@ -1342,7 +1347,7 @@ function openCoach(t){
     field("College / team", el("input",{id:"c-uni",value:p.universidade||""}), "full"),
     field("Division", sel("c-div",[{v:"",l:"—"},...DIVS.map(x => ({v:x,l:x}))],p.divisao||"")),
     field("Team", sel("c-gen",[{v:"M",l:"Men's"},{v:"F",l:"Women's"}],p.genero||"M")),
-    field("Role", el("input",{id:"c-cargo",value:p.cargo||"",placeholder:"e.g. Head Coach"})),
+    field("Role", sel("c-cargo", cargoOpts(p.cargo||""), p.cargo||"")),
     field("City / state", el("input",{id:"c-cid",value:p.cidade||""})),
     field("Email", el("input",{id:"c-mail",type:"email",value:p.email||""})),
     field("Phone / WhatsApp", el("input",{id:"c-tel",type:"tel",value:p.telefone||""})),

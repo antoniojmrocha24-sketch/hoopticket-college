@@ -27,7 +27,7 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
 - `supabase/functions/invite`: sends invitations (kind coach | staff | coach-revoke), writes `profiles` + `convite` on the coach.
 
 ## Data model (collections)
-- `jogadores` (players), `treinadores` (coaches: needs[], historico[] contacts, etapa stage, enviados[], recusados[], okFinal, pedidosPortal[] (estado new|contacted|closed, emailEm),
+- `jogadores` (players), `treinadores` (coaches: cargo "Head Coach" | "Assistant Coach", needs[], historico[] contacts, etapa stage, enviados[], recusados[], okFinal, pedidosPortal[] (estado new|contacted|closed, emailEm),
   responsavel = owner uid; a next step belongs to historico[].responsavel if set, else the coach's owner, else whoever logged it),
 - `membros` (uid → nome, papel, vistosPortal {coachId: last request seen, _desde} for the new-request bell), `tarefas/<uid>/itens` (auto work log, private), `revisoes` (admin reviews),
 - `definicoes/prazos` (step timings in days), `definicoes/equipa` (slots Intern 1/2, gestores = full-view users).
