@@ -3,12 +3,17 @@
 //   { kind: "coach", treinadorId }          → staff (admin or intern), coach must have an email AND portal consent
 //   { kind: "staff", email, nome, papel }   → admins only, papel = "intern" | "admin"
 //   { kind: "coach-revoke", treinadorId }   → staff: removes the coach's portal access (consent withdrawn)
-// New people get Supabase's "Invite user" email; people who already have a login get the
-// "Reset password" email (same link to set-password.html), so a resend always works.
+// New people get an invitation; people who already have a login get a "set a new password" email,
+// so a resend always works. Both are sent by this function through Gmail SMTP (secrets GMAIL_USER,
+// GMAIL_APP_PASSWORD) with a link to set-password.html?token_hash=…, which only uses the token when
+// the person presses Continue: school email scanners open links automatically and would use it up.
+// Without the Gmail secrets it falls back to Supabase's own emails.
 //
 // Deploy:  supabase functions deploy invite
 // Secrets: supabase secrets set SITE_URL=https://your-site.example   (folder that holds index.html)
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import { inviteHtml, resetHtml } from "./emails.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -24,6 +29,14 @@ const CORS = {
 const out = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GMAIL_USER = (Deno.env.get("GMAIL_USER") || "").trim();
+const GMAIL_PASS = (Deno.env.get("GMAIL_APP_PASSWORD") || "").replace(/\s+/g, "");
+
+async function mail(to: string, subject: string, html: string, text: string) {
+  const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: GMAIL_USER, password: GMAIL_PASS } } });
+  try { await client.send({ from: `Hoopticket College <${GMAIL_USER}>`, to, replyTo: GMAIL_USER, subject, content: text, html }); }
+  finally { await client.close(); }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -78,13 +91,25 @@ Deno.serve(async (req) => {
 
   // Send the email.
   let uid: string | null = (await admin.rpc("user_id_by_email", { p_email: email })).data ?? null;
-  let modo = "invite";
-  if (!uid) {
+  let modo = uid ? "reset" : "invite";
+  if (GMAIL_USER && GMAIL_PASS) {
+    const { data: gl, error: ge } = await admin.auth.admin.generateLink(uid
+      ? { type: "recovery", email, options: { redirectTo } }
+      : { type: "invite", email, options: { redirectTo, data: { nome, papel } } });
+    if (ge || !gl?.properties?.hashed_token) return out(502, { error: "Email could not be sent: " + (ge?.message || "no link") });
+    if (!uid) uid = gl.user.id;
+    const link = redirectTo + "?token_hash=" + encodeURIComponent(gl.properties.hashed_token) + "&type=" + (modo === "invite" ? "invite" : "recovery");
+    try {
+      if (modo === "invite") await mail(email, "Your invitation to Hoopticket College", inviteHtml({ papel, nome, email, link, site: SITE }),
+        "You have been invited to Hoopticket College. Open this link and press Continue to create your password: " + link);
+      else await mail(email, papel === "coach" ? "Your access to the Hoopticket College Coach Portal" : "Set your Hoopticket College password", resetHtml({ email, link, site: SITE }),
+        "Open this link and press Continue to choose your password: " + link);
+    } catch (e) { return out(502, { error: "Email could not be sent: " + (e instanceof Error ? e.message : String(e)) }); }
+  } else if (!uid) {
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo, data: { nome, papel } });   // papel picks the coach or team version of the email
     if (error) return out(502, { error: "Email could not be sent: " + error.message });
     uid = data.user.id;
   } else {
-    modo = "reset";
     const pub = createClient(URL_, ANON, { auth: { persistSession: false } });
     const { error } = await pub.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) return out(502, { error: "Email could not be sent: " + error.message });
