@@ -1,0 +1,168 @@
+// Hoopticket College · one-page player profile for coaches (A4), drawn with pdf-lib.
+// Shared by the "send-profiles" Edge Function (Deno) and the local test (Node).
+// buildProfilePdf(lib, fontkit, { player, coach, date, assets, photo }) → Uint8Array
+//   lib = the pdf-lib module, assets = { oswald600, archivo400, archivo600, logo } as Uint8Array (logo may be null),
+//   photo = { bytes: Uint8Array } or null.
+
+const POS_EN = { PG: "Point Guard", SG: "Shooting Guard", SF: "Small Forward", PF: "Power Forward", C: "Center" };
+const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
+const f1 = v => { const n = num(v); return n == null ? null : n.toFixed(1); };
+const feet = cm => { const n = num(cm); if (!n) return ""; const i = Math.round(n / 2.54); return `${Math.floor(i / 12)}'${i % 12}"`; };
+const age = dob => { const b = new Date(dob); if (!dob || isNaN(b)) return null; const t = new Date();
+  return t.getFullYear() - b.getFullYear() - ((t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) ? 1 : 0); };
+const isYT = u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u || "");
+const bytes = v => v instanceof Uint8Array ? v : b64(v);
+const b64 = s => { if (typeof atob === "function") { const r = atob(s); const u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; } return new Uint8Array(Buffer.from(s, "base64")); };
+// Keep text inside the fonts' Latin set (accents are fine); anything else is dropped.
+const KEEP = new RegExp("[^\\x20-\\x7E" + String.fromCharCode(0xA0) + "-" + String.fromCharCode(0x17F) + String.fromCharCode(0x2013, 0x2014, 0x2022, 0xB7, 0x2026) + "]", "g");
+const SQ = new RegExp("[" + String.fromCharCode(0x2018, 0x2019) + "]", "g"), DQ = new RegExp("[" + String.fromCharCode(0x201C, 0x201D) + "]", "g");
+const LETTER = new RegExp("^[A-Za-z" + String.fromCharCode(0xC0) + "-" + String.fromCharCode(0xFF) + "]");
+const ELL = String.fromCharCode(0x2026);
+const clean = s => String(s ?? "").replace(SQ, "'").replace(DQ, '"').replace(KEEP, "").trim();
+
+export async function buildProfilePdf(lib, fontkit, { player: j, coach, date, assets, photo }) {
+  const { PDFDocument, rgb, PDFName, PDFString, pushGraphicsState, popGraphicsState, moveTo, appendBezierCurve, closePath, clip, endPath, setCharacterSpacing } = lib;
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const OSW = await doc.embedFont(bytes(assets.oswald600), { subset: true });
+  const ARC = await doc.embedFont(bytes(assets.archivo400), { subset: true });
+  const ARCB = await doc.embedFont(bytes(assets.archivo600), { subset: true });
+  const W = 595.28, H = 841.89, M = 44, CW = W - 2 * M;
+  const page = doc.addPage([W, H]);
+  const C = { ink: rgb(13/255, 13/255, 16/255), blue: rgb(80/255, 112/255, 240/255), blueL: rgb(160/255, 178/255, 255/255),
+    soft: rgb(234/255, 238/255, 253/255), tile: rgb(244/255, 246/255, 252/255), line: rgb(225/255, 229/255, 239/255),
+    muted: rgb(96/255, 101/255, 118/255), white: rgb(1, 1, 1), onInk: rgb(206/255, 214/255, 240/255) };
+  const Y = top => H - top;                                   // measure from the top of the page
+  const text = (s, x, top, o) => { s = clean(s); if (!s) return 0;
+    const f = o.font, size = o.size, sp = o.track || 0, w = f.widthOfTextAtSize(s, size) + sp * (s.length - 1);
+    const xx = o.align === "right" ? x - w : o.align === "center" ? x - w / 2 : x;
+    if (sp) page.pushOperators(setCharacterSpacing(sp));
+    page.drawText(s, { x: xx, y: Y(top), size, font: f, color: o.color });
+    if (sp) page.pushOperators(setCharacterSpacing(0));
+    return w; };
+  const wrap = (s, f, size, max) => { const out = []; let cur = "";
+    for (const w of clean(s).split(/\s+/).filter(Boolean)) { const t = cur ? cur + " " + w : w;
+      if (f.widthOfTextAtSize(t, size) <= max || !cur) cur = t; else { out.push(cur); cur = w; } }
+    if (cur) out.push(cur); return out; };
+  const fit = (s, f, size, max) => { s = clean(s); while (s.length > 1 && f.widthOfTextAtSize(s, size) > max) s = s.slice(0, -2) + ELL; return s; };
+  const round = (x, top, w, h, r, color) => {                  // rounded rectangle (fill)
+    const y = Y(top + h), k = 0.5523 * r;
+    const p = `M ${x + r} 0 L ${x + w - r} 0 C ${x + w - r + k} 0 ${x + w} ${r - k} ${x + w} ${r} L ${x + w} ${h - r} C ${x + w} ${h - r + k} ${x + w - r + k} ${h} ${x + w - r} ${h} L ${x + r} ${h} C ${x + r - k} ${h} ${x} ${h - r + k} ${x} ${h - r} L ${x} ${r} C ${x} ${r - k} ${x + r - k} 0 ${x + r} 0 Z`;
+    page.drawSvgPath(p, { x: 0, y: y + h, color, borderWidth: 0 }); };
+  const link = (x, top, w, h, url) => {
+    const a = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [x, Y(top + h), x + w, Y(top)], Border: [0, 0, 0],
+      A: { Type: "Action", S: "URI", URI: PDFString.of(url) } });
+    const ref = doc.context.register(a); const k = PDFName.of("Annots");
+    const cur = page.node.lookup(k); if (cur) cur.push(ref); else page.node.set(k, doc.context.obj([ref])); };
+
+  // ── Header band ───────────────────────────────────────────────
+  const HB = 232;
+  page.drawRectangle({ x: 0, y: Y(HB), width: W, height: HB, color: C.ink });
+  page.drawRectangle({ x: 0, y: Y(HB + 5), width: W, height: 5, color: C.blue });
+  round(M, 30, 118, 50, 8, C.white);
+  try { const logo = await doc.embedPng(bytes(assets.logo)); const s = Math.min(102 / logo.width, 38 / logo.height);
+    page.drawImage(logo, { x: M + 59 - logo.width * s / 2, y: Y(55) - logo.height * s / 2, width: logo.width * s, height: logo.height * s }); } catch (_) {}
+  text("PLAYER PROFILE", W - M, 48, { font: OSW, size: 10, color: C.blueL, align: "right", track: 1.6 });
+  text(date, W - M, 64, { font: ARC, size: 9, color: C.onInk, align: "right" });
+
+  // Photo in a circle (same crop as the portal), initials if there is none.
+  const R = 62, cx = M + R, cy = Y(108 + R);
+  page.drawCircle({ x: cx, y: cy, size: R + 4, color: C.blue });
+  let drew = false;
+  if (photo && photo.bytes && photo.bytes.length > 8) {
+    try {
+      const b = photo.bytes, img = (b[0] === 0x89 && b[1] === 0x50) ? await doc.embedPng(b) : (b[0] === 0xFF && b[1] === 0xD8) ? await doc.embedJpg(b) : null;
+      if (img) {
+        const k = 0.5523 * R, s = Math.max(2 * R / img.width, 2 * R / img.height);
+        page.pushOperators(pushGraphicsState(), moveTo(cx + R, cy),
+          appendBezierCurve(cx + R, cy + k, cx + k, cy + R, cx, cy + R), appendBezierCurve(cx - k, cy + R, cx - R, cy + k, cx - R, cy),
+          appendBezierCurve(cx - R, cy - k, cx - k, cy - R, cx, cy - R), appendBezierCurve(cx + k, cy - R, cx + R, cy - k, cx + R, cy),
+          closePath(), clip(), endPath());
+        page.drawImage(img, { x: cx - img.width * s / 2, y: cy - img.height * s / 2, width: img.width * s, height: img.height * s });
+        page.pushOperators(popGraphicsState()); drew = true;
+      }
+    } catch (_) {}
+  }
+  if (!drew) { page.drawCircle({ x: cx, y: cy, size: R, color: rgb(30/255, 34/255, 48/255) });
+    const ini = clean(j.nome).split(/\s+/).filter(w => LETTER.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+    text(ini, cx, Y(cy) + 13, { font: OSW, size: 36, color: C.blueL, align: "center" }); }
+
+  // Name (shrinks to fit two lines), then position line and availability.
+  const NX = M + 2 * R + 30, NW = W - M - NX;
+  let size = 34, lines = wrap(String(j.nome || "").toUpperCase(), OSW, size, NW);
+  while ((lines.length > 2 || lines.some(l => OSW.widthOfTextAtSize(l, size) > NW)) && size > 20) { size -= 1; lines = wrap(String(j.nome || "").toUpperCase(), OSW, size, NW); }
+  lines = lines.slice(0, 2);
+  const lh = size * 1.08, blockH = lines.length * lh + 22 + 26;
+  let t = 108 + R - blockH / 2 + size * 0.85;
+  lines.forEach((l, i) => text(fit(l, OSW, size, NW), NX, t + i * lh, { font: OSW, size, color: C.white }));
+  t += (lines.length - 1) * lh + 22;
+  const a = age(j.nascimento);
+  text([POS_EN[j.posicao] || j.posicao, j.nacionalidade, a != null ? a + " years old" : ""].filter(Boolean).join("  ·  "), NX, t, { font: ARC, size: 11.5, color: C.onInk });
+  if (j.anoEntrada) { const s = "AVAILABLE " + String(j.semestre || "Fall").toUpperCase() + " " + j.anoEntrada, w = OSW.widthOfTextAtSize(s, 9) + 1.2 * (s.length - 1) + 20;
+    round(NX, t + 10, w, 20, 10, C.blue); text(s, NX + 10, t + 24, { font: OSW, size: 9, color: C.white, track: 1.2 }); }
+
+  // ── Prepared for ──────────────────────────────────────────────
+  let top = HB + 30;
+  const coachName = clean(coach && coach.nome).replace(/^TEMPLATE\s*/i, "");
+  text("Prepared for " + [coachName ? "Coach " + coachName.replace(/^Coach\s*/i, "") : "", coach && coach.universidade].filter(Boolean).join(", "), M, top, { font: ARC, size: 9.5, color: C.muted });
+
+  // ── Stats (only the ones we have) ─────────────────────────────
+  const st = [["PPG", f1(j.pts)], ["RPG", f1(j.reb)], ["APG", f1(j.ast)], ["GAMES", num(j.jogos)], ["FG%", num(j.fgp) != null ? num(j.fgp) + "%" : null], ["3PT%", num(j.tpp) != null ? num(j.tpp) + "%" : null]].filter(s => s[1] != null);
+  top += 18;
+  if (st.length) {
+    const g = 10, tw = (CW - g * (st.length - 1)) / st.length, th = 62;
+    st.forEach(([l, v], i) => { const x = M + i * (tw + g); round(x, top, tw, th, 8, i ? C.tile : C.blue);
+      text(String(v), x + tw / 2, top + 34, { font: OSW, size: 22, color: i ? C.ink : C.white, align: "center" });
+      text(l, x + tw / 2, top + 50, { font: ARCB, size: 8, color: i ? C.muted : C.white, align: "center", track: 0.8 }); });
+    top += th + 30;
+  } else top += 12;
+
+  // ── Two columns of facts ─────────────────────────────────────
+  const colW = (CW - 30) / 2, colX = [M, M + colW + 30];
+  const section = (col, y0, title, rows) => {
+    rows = rows.filter(r => r[1] != null && String(r[1]).trim() !== "");
+    if (!rows.length) return y0;
+    const x = colX[col];
+    text(title.toUpperCase(), x, y0, { font: OSW, size: 11, color: C.ink, track: 1.2 });
+    page.drawRectangle({ x, y: Y(y0 + 7), width: colW, height: 1.2, color: C.ink });
+    let y = y0 + 26;
+    rows.forEach(([k, v]) => {
+      text(k, x, y, { font: ARC, size: 9.5, color: C.muted });
+      const vw = colW - 100, ls = wrap(String(v), ARCB, 10, vw).slice(0, 2);
+      ls.forEach((l, i) => text(l, x + colW, y + i * 13, { font: ARCB, size: 10, color: C.ink, align: "right" }));
+      y += 13 * (ls.length - 1);
+      page.drawRectangle({ x, y: Y(y + 8), width: colW, height: 0.6, color: C.line });
+      y += 22; });
+    return y + 14; };
+  const grad = { done: "Graduated", final: "In final year", not: "Not yet graduated" }[j.gradStatus] || "";
+  let yl = section(0, top, "Measurements", [["Height", num(j.altura) ? `${num(j.altura)} cm  (${feet(j.altura)})` : ""], ["Wingspan", num(j.envergadura) ? `${num(j.envergadura)} cm  (${feet(j.envergadura)})` : ""], ["Weight", num(j.peso) ? num(j.peso) + " kg" : ""], ["Dominant hand", j.mao]]);
+  yl = section(0, yl, "Basketball", [["Current team", j.clube], ["League", j.liga], ["National team", j.selecao], ["Second position", j.posicao2 ? POS_EN[j.posicao2] || j.posicao2 : ""]]);
+  let yr = section(1, top, "Academics", [["High school", grad], ["Graduation year", j.gradYear], ["GPA (US 4.0)", j.gpaUS], ["English", j.engScore ? `${j.engTest || "Test"} ${j.engScore}` : ""], ["Enrollment", j.anoEntrada ? `${j.semestre || "Fall"} ${j.anoEntrada}` : ""]]);
+
+  // Video: in the shorter column (the left one when the player has no other facts yet)
+  const vc = (yl === top && yr === top) ? 0 : (yr <= yl ? 1 : 0); if (vc === 0) yr = yl;
+  const vx = colX[vc];
+  text("VIDEO", vx, yr, { font: OSW, size: 11, color: C.ink, track: 1.2 });
+  page.drawRectangle({ x: vx, y: Y(yr + 7), width: colW, height: 1.2, color: C.ink });
+  let vy = yr + 22;
+  if (isYT(j.video)) {
+    round(vx, vy, colW, 34, 8, C.ink);
+    page.drawSvgPath("M 0 0 L 9 5.5 L 0 11 Z", { x: vx + 16, y: Y(vy + 11.5), color: C.blue });
+    text("WATCH SEASON HIGHLIGHTS", vx + 34, vy + 21.5, { font: OSW, size: 10.5, color: C.white, track: 1 });
+    link(vx, vy, colW, 34, j.video); vy += 50;
+  } else { text("Season highlights available on request", vx, vy + 8, { font: ARC, size: 10, color: C.muted }); vy += 24; }
+  text("Full game footage is shared on our call.", vx, vy + 4, { font: ARC, size: 9.5, color: C.muted });
+
+  // ── Call-out and footer ──────────────────────────────────────
+  const FB = 58;
+  round(M, H - FB - 70, CW, 46, 10, C.soft);
+  text("A Hoopticket agent will call you within 1–2 business days to talk about this player.", M + 18, H - FB - 70 + 28, { font: ARCB, size: 10.5, color: C.blue });
+  page.drawRectangle({ x: 0, y: 0, width: W, height: FB, color: C.ink });
+  text("HOOPTICKET COLLEGE", M, H - FB + 26, { font: OSW, size: 10, color: C.white, track: 1.4 });
+  text("Player contacts and documents are shared by our team after the call.", M, H - FB + 41, { font: ARC, size: 8.5, color: C.onInk });
+  text("Confidential · prepared for this coach only", W - M, H - FB + 26, { font: ARC, size: 8.5, color: C.onInk, align: "right" });
+
+  doc.setTitle(clean(j.nome) + " · Hoopticket College");
+  doc.setAuthor("Hoopticket College"); doc.setCreator("Hoopticket College");
+  return await doc.save();
+}

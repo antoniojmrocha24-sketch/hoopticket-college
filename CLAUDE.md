@@ -1,0 +1,37 @@
+# Hoopticket College — project notes for Claude Code
+
+Recruiting platform for placing international basketball players in US colleges (NCAA / NAIA / NJCAA).
+Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white; fonts Graduate (slab titles), Oswald, Archivo.
+
+## What is here
+- `site/index.html` – sign-in (Supabase email + password). `forgot-password.html` → reset email; `set-password.html` = page opened by invitation / reset emails.
+- `site/dashboard.html` – staff dashboard. View depends on the signed-in role (admin = full, intern = intern view).
+  - Coach form: "Coach Portal access · the coach agreed" checkbox → on save, the `invite` Edge Function emails the coach a link to create a password.
+  - Tabs: Overview (fits one screen), Players, Coaches, Team (admin only).
+  - Coaches: several "needs" per coach, each with criteria that filter players live; pipeline stages; contact log with mandatory next step + date; standard step timings (definicoes/prazos).
+  - Players: full profile, 20-document checklist, eligibility traffic light, YouTube links (season highlights + full game), placement checklist (11 steps).
+  - Final OK (admin only) → António makes the coach PDF + Gmail draft; interns send and log.
+  - Team: automatic work log per person, deadlines met %, approve / request changes, Access (Intern 1 / Intern 2 / Full view), Step timings.
+- `site/portal.html` – Coach Portal: coaches browse players, mark "I'm interested", request a PDF; requests show up in the dashboard (Portal requests).
+- `tools/pdf/build_pdf.py` – one-page-per-player coach PDF (HTML → PDF with headless Chrome). `build_email.py` – email HTML/text for the Gmail draft.
+- `tools/guide/build_guide.py` – the dashboard guide/presentation PDF.
+
+## Backend (Supabase), see SETUP.md
+- `site/claude-shim.js` implements the original artifact API `use("db" | "user" | "assets")` on Supabase as `window.hoopApi` (claude.ai owns `window.claude`), so page code stays the same:
+  db → table `docs` (path, collection, id, data jsonb) with realtime; user → `profiles` (papel admin|intern|coach); assets → Storage bucket `fotos`.
+  It also gates each page (`data-require="staff|coach|none"`) and exposes `window.hoop` (invites, coach portal RPCs, sign-out).
+- `site/config.js` holds the Supabase URL + anon key.
+- `supabase/schema.sql`: tables, RLS, `doc_update`, coach-only RPCs (`portal_me`, `portal_players`, `portal_set_shortlist`, `portal_request`). Coaches have no direct table access.
+- `supabase/functions/send-profiles`: builds the one-page coach PDF per player (`pdf.js`, pdf-lib, Oswald/Archivo from jsDelivr) and emails it via Gmail SMTP (secrets GMAIL_USER, GMAIL_APP_PASSWORD). Coaches never download PDFs; staff can preview ("Coach PDF" in a player) and resend ("Email the PDFs" on a coach).
+- `supabase/functions/invite`: sends invitations (kind coach | staff | coach-revoke), writes `profiles` + `convite` on the coach.
+
+## Data model (collections)
+- `jogadores` (players), `treinadores` (coaches: needs[], historico[] contacts, etapa stage, enviados[], recusados[], okFinal, pedidosPortal[]),
+- `membros` (uid → nome, papel, vistosPortal {coachId: last request seen, _desde} for the new-request bell), `tarefas/<uid>/itens` (auto work log, private), `revisoes` (admin reviews),
+- `definicoes/prazos` (step timings in days), `definicoes/equipa` (slots Intern 1/2, gestores = full-view users).
+Field names are Portuguese; UI text is English.
+
+## Access rules (enforced in schema.sql)
+- staff (admin + intern): read/write `jogadores`, `treinadores` (delete: admin only); read `membros`, `definicoes`; write own `membros/<uid>` and own `tarefas/<uid>/itens`.
+- admin only: `revisoes`, write `definicoes`, read all `tarefas`, invite staff.
+- coach: only the portal RPCs (public player fields, own shortlist and requests).

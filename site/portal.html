@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoopticket College – Coach Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Oswald:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+:root{--fg:#0d0d10;--muted:#5d6272;--line:#e1e5ef;--panel:#f5f7fc;--brand:#5070f0;--accent:#4563e6;--soft:#e3e9fd}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+#slbox.flash{animation:slflash 1.6s ease}@keyframes slflash{0%,40%{box-shadow:0 0 0 2px var(--brand) inset,0 0 0 6px rgba(80,112,240,.35)}100%{box-shadow:0 0 0 2px var(--brand) inset}}#slbox:focus{outline:none}
+body{margin:0;background:#fff;color:var(--fg);font:15px/1.45 Archivo,system-ui,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1440px;margin:0 auto;padding:20px 16px 64px;display:grid;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:3px solid var(--fg)}
+.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.brand img{height:74px;width:auto;display:block}
+.sub{font:600 12px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border-left:3px solid var(--brand);padding-left:12px;line-height:1.3}
+.who{font-size:13px;color:var(--muted)}.who b{color:var(--fg)}
+.out{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--fg);color:#fff;text-decoration:none;font-weight:600;font-size:14px;box-shadow:inset 0 -3px 0 var(--brand)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;font-size:14px}
+.step .n{font:30px/1 Graduate,serif;color:var(--accent)}.step span span{color:var(--muted)}
+.step.hot{background:var(--brand);border-color:var(--brand);color:#fff}.step.hot .n{color:#fff}.step.hot span span{color:#eef1ff}
+.lay{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+aside{flex:1 1 280px;max-width:100%;display:grid;gap:14px}
+main{flex:999 1 560px;min-width:0;display:grid;gap:14px;align-content:start}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px}
+h2{margin:0;font:400 22px/1.15 Graduate,serif;text-transform:uppercase}h2 em{font-style:normal;color:var(--accent)}
+.lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:600}
+.kick{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.kick i{font-style:normal;color:var(--accent)}
+h1{margin:6px 0 0;font:700 34px/1 Oswald,sans-serif;letter-spacing:.02em;text-transform:uppercase}h1 span{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px}
+.count{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-radius:10px;background:var(--soft);font-size:14px}.count b{font:400 24px Graduate,serif;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.card{box-sizing:border-box;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;background:var(--fg);border:2px solid var(--brand);box-shadow:0 4px 14px rgba(0,0,0,.16);transition:transform .18s}
+.card:hover{transform:translateY(-3px)}
+.copen{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column}.copen:focus-visible{outline:3px solid #8fa6ff;outline-offset:-3px}
+.pick{min-height:46px;border:0;border-top:1px solid #2a3358;background:#fff;color:var(--accent);font-weight:700;font-size:14px}
+.pick:hover{background:#e3e9fd}
+.pick.on{background:var(--brand);color:#fff}
+.pick.done{background:#dcf1e6;color:#17663f;cursor:default}
+.img{position:relative;aspect-ratio:1;background:radial-gradient(circle at 50% 35%,#2a3358,#0b0d16);display:grid;place-items:center;font:2.4rem Graduate,serif;color:#8fa6ff;overflow:hidden}
+.img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.pos{position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,.72);color:#fff;font:600 13px Oswald,sans-serif}
+.tag{position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:4px;background:var(--fg);border:1px solid #8fa6ff;color:#fff;font:600 12px Archivo,sans-serif}
+.sent{position:absolute;bottom:6px;left:6px;right:6px;padding:3px 7px;border-radius:4px;background:#dcf1e6;color:#17663f;font:600 12px Archivo,sans-serif;text-align:center}
+.nm{padding:7px 6px 1px;background:var(--accent);color:#fff;font:600 15px/1.15 Oswald,sans-serif;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb{padding:0 6px 8px;background:var(--accent);color:#eef1ff;font-size:13px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted)}
+.rq{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.rq small{color:var(--muted)}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#f8ecd2;color:#8a5a12;white-space:nowrap}
+/* player page */
+.pp{display:grid;gap:18px}
+.back{justify-self:start}
+.hero{display:grid;grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:20px;align-items:stretch}
+@media (max-width:700px){.hero{grid-template-columns:1fr}}
+.photo{position:relative;border-radius:10px;overflow:hidden;border:2px solid var(--brand);background:radial-gradient(circle at 50% 35%,#2a3358,#0b0d16);aspect-ratio:1;display:grid;place-items:center;font:4rem Graduate,serif;color:#8fa6ff}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.head{background:var(--fg);color:#fff;border-radius:12px;border-left:6px solid var(--brand);padding:18px 20px;display:grid;gap:12px;align-content:start}
+.head h1{color:#fff;margin:0;font-size:40px}.head .m{color:#b8bfd6;font-size:15px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}.bd{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#1d2645;color:#cfd8ff}.bd.b{background:var(--brand);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid}
+.tile .l{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}.tile .v{font:400 28px/1.1 Graduate,serif}
+.tile.hot{background:var(--brand);border-color:var(--brand)}.tile.hot .l,.tile.hot .v{color:#fff}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:start}
+.dl{display:grid;grid-template-columns:minmax(120px,40%) minmax(0,1fr);gap:0}
+.dl dt,.dl dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.dl dt{color:var(--muted)}.dl dd{font-weight:600}
+.vid{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:0 16px;border-radius:10px;background:var(--fg);color:#fff;text-decoration:none;font:600 15px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.vid.off{background:#fff;color:var(--muted);border:1px dashed var(--line);font-family:Archivo,sans-serif;text-transform:none;letter-spacing:0;font-size:14px}
+.cta{min-height:52px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;box-shadow:inset 0 -3px 0 var(--fg)}
+.done{min-height:52px;border-radius:10px;background:#dcf1e6;color:#17663f;font-weight:700;display:grid;place-items:center}
+.int{position:absolute;bottom:6px;left:6px;right:6px;padding:3px 7px;border-radius:4px;background:var(--brand);color:#fff;font:600 12px Archivo,sans-serif;text-align:center}
+.sl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.sl small{color:var(--muted)}
+.x{min-width:36px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.get{min-height:52px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:15px;box-shadow:inset 0 -3px 0 var(--fg)}
+.get:disabled{background:#c9d0e4;box-shadow:none;cursor:not-allowed}
+.sec2{min-height:52px;border-radius:10px;border:2px solid var(--brand);background:#fff;color:var(--accent);font-weight:700;font-size:15px}
+.scrim{position:fixed;inset:0;background:rgba(10,14,22,.55);z-index:20;display:grid;place-items:center;padding:16px}
+.sheet{background:#fff;border-radius:16px;width:min(560px,100%);max-height:calc(100% - 32px);overflow:auto;padding:22px;display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.sheet label{display:grid;gap:5px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.sheet input{min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:16px Archivo,sans-serif}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:9}
+@media (max-width:600px){.brand img{height:54px}h1{font-size:26px}.head h1{font-size:30px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="claude-shim.js" data-require="coach"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><img src="logo.png" alt="Hoopticket College"><span class="sub">Coach<br>Portal</span></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div class="who" id="who">Loading…</div><a class="out" href="index.html" data-signout>Sign out</a></div>
+  </header>
+  <div id="list" style="display:grid;gap:18px">
+    <div class="steps">
+      <div class="step hot"><span class="n">1</span><span><b>Tell us what you need</b><br><span>Position, height, scoring, pool</span></span></div>
+      <div class="step"><span class="n">2</span><span><b>Tap “I’m interested”</b><br><span>On any player card or profile to build your shortlist</span></span></div>
+      <div class="step"><span class="n">3</span><span><b>Send me the info &amp; call me</b><br><span>A PDF profile for each player by email + a call within 1–2 days</span></span></div>
+    </div>
+    <div class="lay">
+      <aside>
+        <section class="box" aria-label="Filters"><h2>What do you need?</h2><div id="filters"></div><button class="btn" id="reset" type="button">Clear filters</button></section>
+        <section class="box" id="slbox" tabindex="-1" style="gap:10px;border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset;scroll-margin-top:16px"><h2>My shortlist <em id="sc">0</em></h2><div id="short"></div>
+          <button class="get" id="getPdf" type="button" disabled><span style="display:block;font-size:17px">Send me the info &amp; call me</span></button>
+          <p style="margin:0;font-size:13px;color:var(--muted)">We email you one PDF profile per player. A Hoopticket agent calls you within 1–2 business days to talk about them.</p></section>
+        <section class="box" id="myreq" style="gap:6px;scroll-margin-top:16px"><h2>My requests <em id="rc">0</em></h2><p style="margin:0;font-size:13px;color:var(--muted)">Where each request stands: requested, profiles emailed, we called you, closed.</p><div id="reqs"></div></section>
+      </aside>
+      <main>
+        <div class="top"><div><div class="kick">Hoopticket College <i>·</i> Prospects</div><h1>Matching <span>players</span></h1></div>
+          <div class="count" role="status" aria-live="polite"><b id="cnt">–</b><span id="cntt"></span></div></div>
+        <div id="grid" class="grid"></div>
+      </main>
+    </div>
+  </div>
+  <div id="page" hidden></div>
+</div>
+<div id="toast"></div>
+<script>
+const L={PG:"Point Guard",SG:"Shooting Guard",SF:"Small Forward",PF:"Power Forward",C:"Center"};
+const ORD=["PG","SG","SF","PF","C"];
+const S={db:null,jog:[],coach:null,cid:null,open:null,F:{origin:"ALL",pos:"ALL",minH:0,minP:0,nat:"ALL",ent:"ALL"}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>(v===""||v==null||isNaN(+v))?null:+v;
+const f1=v=>num(v)==null?"—":(+v).toFixed(1);
+const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+const isUS=j=>norm(j.nacionalidade).split(/\s*[\/,]\s*/).some(x=>x==="usa"||x==="united states"||x==="us");
+const age=d=>{if(!d)return null;const b=new Date(d),n=new Date();if(isNaN(b))return null;let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a;};
+const feet=cm=>{const n=num(cm);if(!n)return"";const i=Math.round(n/2.54);return Math.floor(i/12)+"’"+(i%12)+"”";};
+const ini=n=>String(n||"?").split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+const safe=u=>/^https:\/\//i.test(u||"")||/^\/_blob\//.test(u||"")?u:"";
+const isYT=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||"");
+const today=()=>new Date().toISOString().slice(0,10);
+const reqs=()=>S.coach&&Array.isArray(S.coach.pedidosPortal)?S.coach.pedidosPortal:[];
+// Latest request per player. A closed request lets the coach ask about that player again.
+const lastReqs=()=>{const m=new Map();reqs().slice().sort((a,b)=>(a.d||"").localeCompare(b.d||"")).forEach(r=>m.set(r.j,r));return[...m.values()].sort((a,b)=>(b.d||"").localeCompare(a.d||""));};
+const reqOf=id=>lastReqs().find(r=>r.j===id);
+const asked=id=>{const r=reqOf(id);return!!r&&r.estado!=="closed";};
+const fd=d=>d?new Date(String(d).slice(0,10)+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
+const STE={new:["Requested","#f8ecd2","#8a5a12"],mail:["Profiles emailed","#e3e9fd","#2f4bc4"],contacted:["We called you","#dcf1e6","#17663f"],closed:["Closed","#eceef3","#5d6272"]};
+const stOf=r=>r.estado==="closed"?"closed":r.estado==="contacted"?"contacted":r.emailEm?"mail":"new";
+const stPill=r=>{const[t,b,c]=STE[stOf(r)];return`<span class="pill" style="background:${b};color:${c}">${t}</span>`;};
+const stLine=r=>{const k=stOf(r);return k==="closed"?"Closed "+fd(r.estadoEm):k==="contacted"?"Called "+fd(r.estadoEm):k==="mail"?"Emailed "+fd(r.emailEm)+(r.ligarAte?" · call by "+fd(r.ligarAte):""):"Requested "+fd(r.d)+(r.ligarAte?" · call by "+fd(r.ligarAte):"");};
+const short=()=>S.coach&&Array.isArray(S.coach.shortlist)?S.coach.shortlist:[];
+const inShort=id=>short().includes(id);
+const fpos=j=>/^\d{1,3}(\.\d+)?% \d{1,3}(\.\d+)?%$/.test(j.fotoPos||"")?j.fotoPos:"50% 50%";
+const pic=(j,cls)=>{const u=safe(j.foto);return u?`<img src="${esc(u)}" alt="" loading="lazy" style="object-position:${fpos(j)}">`:esc(ini(j.nome));};
+function toast(m){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;$("#toast").replaceChildren(t);setTimeout(()=>t.remove(),2400);}
+function pool(){const g=(S.coach&&S.coach.genero)||"M";return S.jog.filter(j=>(j.genero||"M")===g&&j.nome);}
+const entOf=j=>j.anoEntrada?(j.semestre||"Fall")+" "+j.anoEntrada:"";
+function filters(){const F=S.F,nats=[...new Set(pool().map(j=>j.nacionalidade).filter(Boolean))].sort(),ents=[...new Set(pool().map(entOf).filter(Boolean))].sort((a,b)=>a.slice(-4).localeCompare(b.slice(-4))||b.localeCompare(a));
+  const G=[["origin","Player pool",[["ALL","All"],["US","American"],["EU","European / international"]]],["pos","Position",[["ALL","All"],...ORD.map(p=>[p,p])]],["minH","Minimum height",[[0,"Any"],[190,"190+ cm"],[195,"195+ cm"],[200,"200+ cm"],[205,"205+ cm"]]],["minP","Points per game",[[0,"Any"],[10,"10+"],[15,"15+"],[18,"18+"]]],["nat","Nationality",[["ALL","Any"],...nats.map(n=>[n,n])]],["ent","Available from",[["ALL","Any"],...ents.map(n=>[n,n])]]];
+  $("#filters").innerHTML=G.map(([k,l,o])=>`<div style="margin-bottom:14px"><div class="lbl">${l}</div><div class="chips" role="group" aria-label="${l}">${o.map(([v,t])=>`<button class="chip" type="button" data-k="${k}" data-v="${esc(v)}" aria-pressed="${F[k]===v}">${esc(t)}</button>`).join("")}</div></div>`).join("");}
+function list(){const F=S.F;
+  const s=pool().filter(j=>(F.origin==="ALL"||(F.origin==="US")===isUS(j))&&(F.pos==="ALL"||j.posicao===F.pos)&&(num(j.altura)||0)>=F.minH&&(num(j.pts)||0)>=F.minP&&(F.nat==="ALL"||j.nacionalidade===F.nat)&&(F.ent==="ALL"||entOf(j)===F.ent))
+   .sort((a,b)=>ORD.indexOf(a.posicao)-ORD.indexOf(b.posicao)||(num(b.pts)||0)-(num(a.pts)||0));
+  $("#cnt").textContent=s.length;$("#cntt").textContent="of "+pool().length+" players match";
+  $("#grid").innerHTML=s.length?s.map(j=>`<div class="card"><button class="copen" type="button" data-open="${esc(j.id)}" aria-label="Open ${esc(j.nome)}"><div class="img">${pic(j)}${j.posicao?`<span class="pos">${esc(j.posicao)}</span>`:""}${isUS(j)?'<span class="tag">US College</span>':""}</div><div class="nm">${esc(j.nome)}</div><div class="sb">${esc([j.nacionalidade,num(j.altura)?j.altura+" cm":"",num(j.pts)!=null?f1(j.pts)+" PPG":""].filter(Boolean).join(" · ")||"—")}</div></button>${asked(j.id)?'<div class="pick done" style="display:grid;place-items:center">Requested</div>':`<button class="pick${inShort(j.id)?" on":""}" type="button" data-short="${esc(j.id)}" aria-pressed="${inShort(j.id)}">${inShort(j.id)?"✓ Interested":"I’m interested"}</button>`}</div>`).join(""):'<div class="empty" style="grid-column:1/-1">No players match all filters yet. Try lowering the height or points.</div>';
+  const sl=short().map(id=>S.jog.find(y=>y.id===id)).filter(Boolean);$("#sc").textContent=sl.length;$("#getPdf").disabled=!sl.length;
+  $("#short").innerHTML=sl.length?sl.map(j=>`<div class="sl"><button class="rq" style="border:0;padding:0" type="button" data-open="${esc(j.id)}"><span><b>${esc(j.nome)}</b><br><small>${esc([L[j.posicao]||"",num(j.altura)?j.altura+" cm":""].filter(Boolean).join(" · "))}</small></span></button><button class="x" type="button" data-short="${esc(j.id)}" aria-label="Remove ${esc(j.nome)}">✕</button></div>`).join(""):'<p style="margin:0;font-size:14px;color:var(--muted)">Open a player and tap “I’m interested” to add them here.</p>';
+  const r=lastReqs();$("#rc").textContent=r.length;
+  $("#reqs").innerHTML=r.length?r.map(x=>{const j=S.jog.find(y=>y.id===x.j)||{nome:"Player"};return `<button class="rq" type="button" data-open="${esc(x.j)}"><span><b>${esc(j.nome)}</b><br><small>${esc([L[j.posicao]||"",stLine(x)].filter(Boolean).join(" · "))}</small></span>${stPill(x)}</button>`;}).join(""):'<p style="margin:0;font-size:14px;color:var(--muted)">Nothing requested yet. Add players to your shortlist and tap “Send me the info &amp; call me”.</p>';}
+function page(){const j=S.jog.find(x=>x.id===S.open);if(!j){S.open=null;return show();}
+  const a=age(j.nascimento),t=(l,v,h)=>`<div class="tile${h?" hot":""}"><span class="l">${l}</span><span class="v">${v}</span></div>`;
+  const row=(k,v)=>v!=null&&v!==""&&v!=="—"?`<dt>${k}</dt><dd>${esc(v)}</dd>`:"";
+  const grad={done:"Graduated",final:"In final year",not:"Not yet graduated"}[j.gradStatus]||"";
+  $("#page").innerHTML=`<div class="pp">
+   <button class="btn back" type="button" data-back>← Back to players</button>
+   <div class="hero"><div class="photo">${pic(j)}</div>
+    <div class="head"><div class="kick" style="color:#b8bfd6">Hoopticket College <i>·</i> Player profile</div><h1>${esc(j.nome)}</h1>
+     <div class="m">${esc([L[j.posicao]||j.posicao,j.posicao2?"also "+j.posicao2:"",j.nacionalidade,a!=null?a+" yrs":""].filter(Boolean).join(" · "))}</div>
+     <div class="badges">${j.posicao?`<span class="bd b">${esc(j.posicao)}</span>`:""}${isUS(j)?'<span class="bd">US College</span>':""}${j.anoEntrada?`<span class="bd">Available ${esc((j.semestre||"Fall")+" "+j.anoEntrada)}</span>`:""}${j.liga?`<span class="bd">${esc(j.liga)}</span>`:""}</div>
+     ${asked(j.id)?`<div class="done" style="display:grid;gap:2px;text-align:center;padding:8px">${esc(STE[stOf(reqOf(j.id))][0])}<small style="font-weight:500">${esc(stLine(reqOf(j.id)))}</small></div>`:inShort(j.id)?`<div style="display:grid;gap:8px"><div class="done" style="background:#e3e9fd;color:#2f4bc4">✓ On your shortlist</div><button class="cta" type="button" data-goshort>Go to my shortlist (${short().length}) →</button><button class="btn" style="background:transparent;color:#cfd8ff;border-color:#3a4260" type="button" data-short="${esc(j.id)}">Remove from shortlist</button></div>`:`<button class="cta" type="button" data-short="${esc(j.id)}">I’m interested</button>`}</div></div>
+   <div class="tiles">${t("PPG",f1(j.pts),1)}${t("RPG",f1(j.reb))}${t("APG",f1(j.ast))}${t("Games",num(j.jogos)??"—")}${t("FG %",num(j.fgp)!=null?j.fgp+"%":"—")}${t("3PT %",num(j.tpp)!=null?j.tpp+"%":"—")}</div>
+   <div class="cols">
+    <section class="box"><h2>Measurements</h2><dl class="dl">${row("Height",num(j.altura)?j.altura+" cm ("+feet(j.altura)+")":"")}${row("Wingspan",num(j.envergadura)?j.envergadura+" cm ("+feet(j.envergadura)+")":"")}${row("Weight",num(j.peso)?j.peso+" kg":"")}${row("Dominant hand",j.mao)}${row("Age",a)}</dl></section>
+    <section class="box"><h2>Basketball</h2><dl class="dl">${row("Current team",j.clube)}${row("League",j.liga)}${row("National team",j.selecao)}${row("Second position",j.posicao2?L[j.posicao2]||j.posicao2:"")}</dl></section>
+    <section class="box"><h2>Academics</h2><dl class="dl">${row("High school",grad)}${row("Graduation year",j.gradYear)}${row("GPA (US 4.0)",j.gpaUS)}${row("English",j.engScore?(j.engTest||"Test")+" "+j.engScore:"")}${row("Intended major",j.curso)}${row("Enrollment",j.anoEntrada?(j.semestre||"Fall")+" "+j.anoEntrada:"")}</dl></section>
+   </div>
+   <section class="box"><h2>Video</h2>
+    ${isYT(j.video)?`<a class="vid" href="${esc(j.video)}" target="_blank" rel="noopener"><span>▶ Season highlights</span><span style="font-family:Archivo;text-transform:none;font-size:13px;opacity:.8">YouTube ↗</span></a>`:'<div class="vid off">Season highlights · available on request</div>'}
+    <div class="vid off">🔒 Full game · shared after your request</div></section>
+   <p style="margin:0;font-size:13px;color:var(--muted)">Player contacts and documents are shared by Hoopticket after your request.</p></div>`;}
+function show(){$("#list").hidden=!!S.open;$("#page").hidden=!S.open;if(S.open)page();else{filters();list();}window.scrollTo({top:0});}
+async function toggleShort(id){if(!S.coach||asked(id))return;const on=inShort(id);const l=on?short().filter(x=>x!==id):short().concat([id]);
+  try{await window.hoop.portal.setShortlist(l);S.coach.shortlist=l;show();toast(on?"Removed from your shortlist":"Added to your shortlist");}catch(e){toast("Could not save. Try again.");}}
+const addDays=n=>{const d=new Date();let k=0;while(k<n){d.setDate(d.getDate()+1);if(d.getDay()%6)k++;}return d.toISOString().slice(0,10);};
+function confirmBox(){const sl=short().map(id=>S.jog.find(y=>y.id===id)).filter(Boolean);if(!sl.length)return;const tel=String(S.coach.telefone||"").trim();
+  const s=document.createElement("div");s.className="scrim";s.innerHTML=`<form class="sheet" role="dialog" aria-label="Send me the info and call me">
+   <div class="kick">Hoopticket College <i>·</i> Your shortlist</div><h2>Send me the info &amp; call me</h2>
+   <div>${sl.map(j=>`<div class="sl"><span><b>${esc(j.nome)}</b><br><small>${esc([L[j.posicao]||"",j.nacionalidade,num(j.pts)!=null?f1(j.pts)+" PPG":""].filter(Boolean).join(" · "))}</small></span></div>`).join("")}</div>
+   ${tel?`<div class="known" id="known" style="display:grid;gap:4px;font-size:15px">
+     ${S.email?`<div>We'll email the profiles to <b>${esc(S.email)}</b></div>`:""}
+     <div>and call you on <b>${esc(tel)}</b> within 1–2 business days.</div>
+     <button type="button" class="link" id="chg" style="justify-self:start;background:none;border:0;padding:0;color:var(--accent,#5070f0);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer">Use another number or add a time to call</button></div>`:""}
+   <div id="more" style="display:grid;gap:12px" ${tel?"hidden":""}>
+   <label>Best phone number to reach you<input id="ph" type="tel" ${tel?"":"required"} placeholder="+1 555 000 0000" value="${esc(tel)}"></label>
+   <label>Best time to call (optional)<input id="tm" type="text" placeholder="e.g. weekdays after 3 pm EST"></label>
+   ${tel?"":`<p style="margin:0;font-size:14px;color:var(--muted)">We email you one PDF profile per player${S.email?" at "+esc(S.email):""}. A Hoopticket agent calls you within 1–2 business days.</p>`}</div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="get" style="padding:0 18px" type="submit">Send me the info &amp; call me (${sl.length})</button></div></form>`;
+  document.body.append(s);s.addEventListener("click",e=>{if(e.target===s||e.target.closest("[data-close]"))s.remove();});
+  const chg=s.querySelector("#chg");if(chg)chg.onclick=()=>{s.querySelector("#known").hidden=true;s.querySelector("#more").hidden=false;s.querySelector("#ph").required=true;s.querySelector("#ph").focus();};
+  s.querySelector("form").onsubmit=async e=>{e.preventDefault();const ph=s.querySelector("#ph").value.trim(),tm=s.querySelector("#tm").value.trim();if(!ph)return;
+    const btn=s.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Sending…";const ids=sl.map(j=>j.id);
+    let due;try{due=await window.hoop.portal.request(ids,ph,tm);}
+    catch(err){btn.disabled=false;btn.textContent="Try again";toast("Could not send. Try again.");return;}
+    btn.textContent="Emailing your player profiles…";
+    let r=null;try{r=await window.hoop.portal.sendProfiles(ids);}catch(err){r=null;}
+    s.remove();await refresh(true).catch(()=>{});
+    const by=new Date(due+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short"});
+    sentBox(r&&r.ok?"Check your inbox: we emailed "+(sl.length===1?"the player profile":sl.length+" player profiles")+" to "+r.to+".":"Thank you. Our team will email you the player profiles shortly.",
+      "A Hoopticket agent will call you by "+by+".");};}
+function sentBox(a,b){const s=document.createElement("div");s.className="scrim";
+  s.innerHTML=`<div class="sheet" role="dialog" aria-label="Request sent"><div class="kick">Hoopticket College</div><h2>Request sent</h2><p style="margin:0">${esc(a)}</p><p style="margin:0;color:var(--muted)">${esc(b)}</p><div style="display:flex;justify-content:flex-end"><button class="get" style="padding:0 22px" type="button" data-close>OK</button></div></div>`;
+  document.body.append(s);s.addEventListener("click",e=>{if(e.target===s||e.target.closest("[data-close]"))s.remove();});}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-k]");if(c){const k=c.dataset.k;S.F[k]=typeof S.F[k]==="number"?+c.dataset.v:c.dataset.v;filters();list();return;}
+  const o=e.target.closest("[data-open]");if(o){S.open=o.dataset.open;show();return;}
+  if(e.target.closest("[data-back]")){S.open=null;show();return;}
+  if(e.target.closest("[data-goshort]")){S.open=null;show();const b=$("#slbox");b.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});b.focus({preventScroll:true});b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),1600);return;}
+  const sh=e.target.closest("[data-short]");if(sh){toggleShort(sh.dataset.short);return;}});
+$("#getPdf").onclick=confirmBox;
+$("#reset").onclick=()=>{S.F={origin:"ALL",pos:"ALL",minH:0,minP:0,nat:"ALL",ent:"ALL"};filters();list();};
+async function refresh(quiet){const [jog,me,st]=await Promise.all([window.hoop.portal.players(),window.hoop.portal.me(),window.hoop.ready]);
+  S.email=(st&&st.session&&st.session.user&&st.session.user.email)||"";
+  S.jog=(jog||[]).filter(Boolean);S.coach=me||null;
+  $("#who").innerHTML=S.coach?`Signed in as <b>${esc("Coach "+String(S.coach.nome||"").replace(/^TEMPLATE\s*/,"").replace(/^Coach\s*/,"")).trim()||"Coach"} · ${esc(S.coach.universidade||"")}</b>`:"Coach account not found";
+  if(document.querySelector(".scrim"))return;
+  if(quiet){const y=window.scrollY;if(S.open)page();else list();window.scrollTo({top:y});}else show();}
+(async()=>{$("#grid").innerHTML='<div class="empty" style="grid-column:1/-1">Loading players…</div>';
+  await window.hoop.ready;
+  if(!window.hoop.configured){$("#who").textContent="Data unavailable";$("#grid").innerHTML='<div class="empty" style="grid-column:1/-1">The site is not connected to its database yet.</div>';return;}
+  try{await refresh();}catch(e){$("#who").textContent="Could not load";$("#grid").innerHTML='<div class="empty" style="grid-column:1/-1">Could not load the players. Reload the page.</div>';return;}
+  setInterval(()=>{if(document.visibilityState==="visible")refresh(true).catch(()=>{});},60000);
+})();
+</script>
+</body>
+</html>

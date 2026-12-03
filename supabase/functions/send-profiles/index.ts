@@ -1,0 +1,145 @@
+// Hoopticket College · "send-profiles" Edge Function
+// Emails coaches one PDF profile per player they asked for in the Coach Portal (no downloads in the portal).
+//   { ids: [...] }                           → coach: emails the players they just requested to their own login email
+//   { kind: "resend", treinadorId, ids? }    → staff: (re)sends a coach's requested players (default: those not emailed yet) to the coach's portal login (else the email on file)
+//   { kind: "preview", jogadorId, treinadorId? } → staff: returns the PDF itself, to check it before it goes out
+// Email goes through Gmail SMTP. Secrets (Edge Functions → Secrets): GMAIL_USER, GMAIL_APP_PASSWORD.
+// Until they are set, coach requests still reach the dashboard and the function answers { ok:false, reason:"not_configured" }.
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import * as lib from "npm:pdf-lib@1.17.1";
+import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import { buildProfilePdf } from "./pdf.js";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const GMAIL_USER = (Deno.env.get("GMAIL_USER") || "").trim();
+const GMAIL_PASS = (Deno.env.get("GMAIL_APP_PASSWORD") || "").replace(/\s+/g, "");
+const MAX = 10;
+const SITE = (Deno.env.get("SITE_URL") || "https://startling-belekoy-a5c847.netlify.app").replace(/\/+$/, "");
+// Brand fonts (Oswald, Archivo · SIL Open Font License) and the logo, loaded once per worker.
+const FONT = "https://cdn.jsdelivr.net/npm/@fontsource/";
+let assetsP: Promise<Doc> | null = null;
+const grab = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error("fetch " + u); return new Uint8Array(await r.arrayBuffer()); };
+const loadAssets = () => assetsP ??= (async () => {
+  const [oswald600, archivo400, archivo600] = await Promise.all([
+    grab(FONT + "oswald@5.0.17/files/oswald-latin-600-normal.woff"),
+    grab(FONT + "archivo@5.0.17/files/archivo-latin-400-normal.woff"),
+    grab(FONT + "archivo@5.0.17/files/archivo-latin-600-normal.woff")]);
+  const logo = await grab(SITE + "/logo.png").catch(() => null);
+  return { oswald600, archivo400, archivo600, logo };
+})().catch(e => { assetsP = null; throw e; });
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const out = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const fileName = (n: unknown) => "Hoopticket-College_" + (String(n || "Player").normalize("NFKD").replace(/[^\x00-\x7F]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "Player") + ".pdf";
+const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+type Doc = Record<string, any>;
+
+async function photoOf(j: Doc): Promise<{ bytes: Uint8Array } | null> {
+  const u = String(j.foto || "");
+  if (!/^https:\/\//i.test(u) || !u.startsWith(URL_ + "/storage/v1/object/public/")) return null;   // only our own Storage
+  try { const r = await fetch(u); if (!r.ok) return null; return { bytes: new Uint8Array(await r.arrayBuffer()) }; } catch { return null; }
+}
+const pdfFor = async (j: Doc, coach: Doc) =>
+  await buildProfilePdf(lib, fontkit, { player: j, coach, date: today(), assets: await loadAssets(), photo: await photoOf(j) });
+
+function emailHtml(coach: Doc, players: Doc[]) {
+  const name = String(coach.nome || "").replace(/^TEMPLATE\s*/i, "").replace(/^Coach\s*/i, "").trim();
+  const list = players.map(j => `<li style="margin:0 0 6px">${esc(j.nome)}${j.posicao ? ` <span style="color:#5d6272">· ${esc(j.posicao)}</span>` : ""}</li>`).join("");
+  return `<!doctype html><html><body style="margin:0;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;color:#0d0d10">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fb;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
+<tr><td style="background:#0d0d10;padding:22px 28px;border-bottom:4px solid #5070f0">
+<div style="font:bold 12px Arial;letter-spacing:2px;color:#a0b2ff">HOOPTICKET COLLEGE</div>
+<div style="font:bold 22px Arial;color:#ffffff;margin-top:6px">Your player profiles</div></td></tr>
+<tr><td style="padding:26px 28px;font-size:15px;line-height:1.55">
+<p style="margin:0 0 14px">Hi${name ? " Coach " + esc(name) : " Coach"},</p>
+<p style="margin:0 0 14px">Thank you for your interest. Attached you'll find one PDF profile for each player you asked about:</p>
+<ul style="margin:0 0 16px;padding-left:20px">${list}</ul>
+<p style="margin:0 0 14px">A Hoopticket agent will call you within 1–2 business days to talk about them, share full-game footage and answer any questions.</p>
+<p style="margin:0">Best regards,<br><b>Hoopticket College</b></p></td></tr>
+<tr><td style="background:#eaeefd;padding:14px 28px;font-size:12px;color:#5d6272">These profiles are confidential and prepared for you only. Player contacts and documents are shared by our team after the call.</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+async function send(to: string, coach: Doc, players: Doc[]) {
+  const files = [];
+  for (const j of players) files.push({ filename: fileName(j.nome), content: await pdfFor(j, coach), encoding: "binary" as const, contentType: "application/pdf" });
+  const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: GMAIL_USER, password: GMAIL_PASS } } });
+  try {
+    await client.send({
+      from: `Hoopticket College <${GMAIL_USER}>`, to, replyTo: GMAIL_USER,
+      subject: players.length === 1 ? `Player profile: ${players[0].nome} · Hoopticket College` : `${players.length} player profiles · Hoopticket College`,
+      content: "Your player profiles from Hoopticket College are attached. A Hoopticket agent will call you within 1-2 business days.",
+      html: emailHtml(coach, players), attachments: files,
+    });
+  } finally { await client.close(); }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return out(405, { error: "Method not allowed" });
+
+  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const admin = createClient(URL_, SERVICE, { auth: { persistSession: false } });
+  const { data: who } = await admin.auth.getUser(jwt);
+  if (!who?.user) return out(401, { error: "Please sign in again." });
+  const { data: me } = await admin.from("profiles").select("id, papel, treinador_id, email").eq("id", who.user.id).maybeSingle();
+  if (!me) return out(403, { error: "No access." });
+  const staff = me.papel === "admin" || me.papel === "intern";
+
+  let body: Doc = {};
+  try { body = await req.json(); } catch { return out(400, { error: "Bad request" }); }
+  const getDoc = async (path: string) => (await admin.from("docs").select("data").eq("path", path).maybeSingle()).data?.data as Doc | undefined;
+
+  // Staff: look at the PDF before it goes out.
+  if (body.kind === "preview") {
+    if (!staff) return out(403, { error: "No access." });
+    const j = await getDoc("jogadores/" + String(body.jogadorId || ""));
+    if (!j) return out(404, { error: "Player not found." });
+    const coach = body.treinadorId ? (await getDoc("treinadores/" + String(body.treinadorId))) || {} : { nome: "Coach name", universidade: "University" };
+    const pdf = await pdfFor(j, coach);
+    return new Response(pdf, { headers: { ...CORS, "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${fileName(j.nome)}"` } });
+  }
+
+  // Which coach, which players, which address.
+  let tid = "", to = "";
+  if (body.kind === "resend") { if (!staff) return out(403, { error: "No access." }); tid = String(body.treinadorId || ""); }
+  else { if (me.papel !== "coach" || !me.treinador_id) return out(403, { error: "No access." }); tid = me.treinador_id; to = who.user.email || me.email || ""; }
+  const coach = await getDoc("treinadores/" + tid);
+  if (!coach) return out(404, { error: "Coach not found." });
+  if (body.kind === "resend") {   // same address the coach gets when they ask themselves: their portal login, else the email on file
+    const { data: login } = await admin.from("profiles").select("email").eq("treinador_id", tid).eq("papel", "coach").limit(1).maybeSingle();
+    to = String(login?.email || coach.email || "").trim();
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return out(400, { error: "This coach has no valid email." });
+
+  const reqs: Doc[] = Array.isArray(coach.pedidosPortal) ? coach.pedidosPortal : [];
+  const asked = new Set(reqs.map(r => String(r.j)));
+  let ids: string[] = Array.isArray(body.ids) ? body.ids.map(String) : [];
+  if (!ids.length && body.kind === "resend") ids = reqs.filter(r => !r.emailEm).map(r => String(r.j));
+  ids = [...new Set(ids)].filter(id => asked.has(id)).slice(0, MAX);      // only players this coach actually requested
+  if (!ids.length) return out(400, { error: "No requested players to send." });
+
+  const { data: rows } = await admin.from("docs").select("id, data").in("path", ids.map(id => "jogadores/" + id));
+  const players = ids.map(id => (rows || []).find(r => r.id === id)?.data as Doc).filter(Boolean);
+  if (!players.length) return out(404, { error: "Players not found." });
+
+  if (!GMAIL_USER || !GMAIL_PASS) return out(200, { ok: false, reason: "not_configured" });
+  try { await send(to, coach, players); }
+  catch (e) { console.error("send failed", e); return out(502, { ok: false, reason: "send_failed", error: "The email could not be sent." }); }
+
+  // Mark the requests as emailed (shown in the dashboard).
+  const em = new Date().toISOString();
+  const fresh = (await getDoc("treinadores/" + tid)) || coach;
+  const list = (Array.isArray(fresh.pedidosPortal) ? fresh.pedidosPortal : []).map((r: Doc) => ids.includes(String(r.j)) ? { ...r, emailEm: em, emailPara: to } : r);
+  await admin.rpc("doc_update", { p_path: "treinadores/" + tid, p_patch: { pedidosPortal: list } });
+  return out(200, { ok: true, to, sent: players.length, em });
+});
