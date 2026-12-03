@@ -1733,7 +1733,7 @@ function viewTeam(){
   const pend = tasks.filter(t => (t.revisao||"pending") === "pending").length;
   const porFazer = P.abertos.filter(x => mine(x.por)).sort((a,b) => (!!a.por - !!b.por) || a.prazo.localeCompare(b.prazo));
   const atrasados = porFazer.filter(x => x.dias < 0).sort((a,b) => a.dias - b.dias);
-  const feitosF = P.done.filter(x => x.por !== S.uid && mine(x.por)).sort((a,b) => (b.h.data||"").localeCompare(a.h.data||"")).slice(0,50);
+  const feitosF = P.done.filter(x => mine(x.por)).sort((a,b) => (b.h.data||"").localeCompare(a.h.data||"")).slice(0,50);
   const tabs = [["review","Review",pend],["steps","Steps",porFazer.length],["late","Late",atrasados.length],["done","Deadlines met",feitosF.length],["settings","Settings",null]];
   const abrir = t => { S.tSel = t.id; go("trein"); };
   const quando = x => el("td",{class:"tm-d",style:"color:var("+(x.dias<0?"--bad":x.dias===0||x.pedido?"--warn":"--fg")+")"}, x.dias < 0 ? -x.dias+"d late" : x.dias === 0 ? "Today" : fmtD(x.prazo));
