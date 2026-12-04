@@ -38,18 +38,18 @@
     }
     const st = await loadProfile();
     if (REQUIRE === "none") return st;
-    if (!st.session) { location.replace(page("index.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || ""))); return new Promise(() => {}); }
-    if (!st.profile) { await sb.auth.signOut(); location.replace(page("index.html?e=noaccess")); return new Promise(() => {}); }
+    if (!st.session) { location.replace(page("signin.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || ""))); return new Promise(() => {}); }
+    if (!st.profile) { await sb.auth.signOut(); location.replace(page("signin.html?e=noaccess")); return new Promise(() => {}); }
     const staff = st.profile.papel === "admin" || st.profile.papel === "intern";
-    if (REQUIRE === "staff" && !staff) { location.replace(page(home[st.profile.papel] || "index.html")); return new Promise(() => {}); }
-    if (REQUIRE === "coach" && st.profile.papel !== "coach") { location.replace(page(home[st.profile.papel] || "index.html")); return new Promise(() => {}); }
+    if (REQUIRE === "staff" && !staff) { location.replace(page(home[st.profile.papel] || "signin.html")); return new Promise(() => {}); }
+    if (REQUIRE === "coach" && st.profile.papel !== "coach") { location.replace(page(home[st.profile.papel] || "signin.html")); return new Promise(() => {}); }
     return st;
   })();
 
   // Signed out in another tab, or session expired → back to sign-in.
-  if (sb && REQUIRE !== "none") sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") location.replace(page("index.html")); });
+  if (sb && REQUIRE !== "none") sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") location.replace(page("signin.html")); });
 
-  async function signOut() { try { if (sb) await sb.auth.signOut(); } catch (e) {} location.replace(page("index.html")); }
+  async function signOut() { try { if (sb) await sb.auth.signOut(); } catch (e) {} location.replace(page("signin.html")); }
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("#signout, [data-signout]");
     if (a) { e.preventDefault(); signOut(); }
@@ -194,7 +194,7 @@
   async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw fail(error); return data; }
 
   window.hoop = {
-    sb, ready, configured: !!sb, signOut, home: r => home[r] || "index.html", page,
+    sb, ready, configured: !!sb, signOut, home: r => home[r] || "signin.html", page,
     inviteCoach: treinadorId => callInvite({ kind: "coach", treinadorId }),
     inviteStaff: (email, nome, papel) => callInvite({ kind: "staff", email, nome, papel }),
     revokeCoach: treinadorId => callInvite({ kind: "coach-revoke", treinadorId }),

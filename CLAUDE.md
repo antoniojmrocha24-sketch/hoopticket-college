@@ -4,9 +4,11 @@ Recruiting platform for placing international basketball players in US colleges 
 Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white; fonts Graduate (slab titles), Oswald, Archivo.
 
 ## What is here
-- `site/index.html` – sign-in (Supabase email + password). `forgot-password.html` → reset email; `set-password.html` = page opened by invitation / reset emails.
+- `site/index.html` – public front page (no login): two halves, coaches / players, and a sign-up form for each (Supabase RPC `public_signup` → collection `inscricoes`). Yellow `.ph` boxes are placeholders still to fill (numbers, player cost). `privacy.html` = privacy notice.
+- `site/signin.html` – sign-in (Supabase email + password). `forgot-password.html` → reset email; `set-password.html` = page opened by invitation / reset emails.
 - `site/dashboard.html` – staff dashboard. View depends on the signed-in role (admin = full, intern = intern view).
   - Coach form: "Coach Portal access · the coach agreed" checkbox → on save, the `invite` Edge Function emails the coach a link to create a password.
+  - Overview has a "Website sign-ups" box: open one → Add as coach / Add as player (creates the doc) or Dismiss. Nothing from the public reaches the Coach Portal until staff add it.
   - Tabs: Overview (fits one screen), Players, Coaches, Team (admin only).
   - Coaches: a sortable table (filters All/Mine/No owner/Late/Never contacted/Portal request, 50 per page; interns default to Mine) and a side panel per coach with tabs "Pipeline & contacts" and "Needs" (‹ › / ↑ ↓ move between coaches, Esc closes; full screen on phones).
     Several "needs" per coach, each with criteria that filter players live; pipeline stages; contact log with mandatory next step + date; standard step timings (definicoes/prazos).
@@ -30,10 +32,12 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
 - `jogadores` (players), `treinadores` (coaches: cargo "Head Coach" | "Assistant Coach", needs[], historico[] contacts, etapa stage, enviados[], recusados[], okFinal, pedidosPortal[] (estado new|contacted|closed, emailEm),
   responsavel = owner uid; a next step belongs to historico[].responsavel if set, else the coach's owner, else whoever logged it),
 - `membros` (uid → nome, papel, vistosPortal {coachId: last request seen, _desde} for the new-request bell), `tarefas/<uid>/itens` (auto work log, private), `revisoes` (admin reviews),
+- `inscricoes` (front-page sign-ups: tipo coach|player, form fields, estado new|added|dismissed, ref to the created doc; written only through `public_signup`),
 - `definicoes/prazos` (step timings in days), `definicoes/equipa` (slots Intern 1/2, gestores = full-view users).
 Field names are Portuguese; UI text is English.
 
 ## Access rules (enforced in schema.sql)
-- staff (admin + intern): read/write `jogadores`, `treinadores` (delete: admin only); read `membros`, `definicoes`; write own `membros/<uid>` and own `tarefas/<uid>/itens`.
+- staff (admin + intern): read/write `jogadores`, `treinadores`, `inscricoes` (delete: admin only); read `membros`, `definicoes`; write own `membros/<uid>` and own `tarefas/<uid>/itens`.
 - admin only: `revisoes`, write `definicoes`, read all `tarefas`, invite staff.
+- public (anon): only `public_signup` (validated, rate-limited, honeypot field); cannot read anything.
 - coach: only the portal RPCs (public player fields, own shortlist and requests).

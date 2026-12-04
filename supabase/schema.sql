@@ -44,14 +44,14 @@ language sql stable security definer set search_path = public as $$
 create or replace function public.can_read(col text) returns boolean
 language sql stable set search_path = public as $$
   select public.is_staff() and (
-       col in ('jogadores','treinadores','membros','definicoes')
+       col in ('jogadores','treinadores','membros','definicoes','inscricoes')
     or (col = 'revisoes' and public.is_admin())
     or (col ~ '^tarefas/[^/]+/itens$' and (public.is_admin() or col = 'tarefas/' || auth.uid()::text || '/itens'))
   ) $$;
 create or replace function public.can_write(col text, doc_id text) returns boolean
 language sql stable set search_path = public as $$
   select public.is_staff() and (
-       col in ('jogadores','treinadores')
+       col in ('jogadores','treinadores','inscricoes')
     or (col = 'membros' and (doc_id = auth.uid()::text or public.is_admin()))
     or (col in ('definicoes','revisoes') and public.is_admin())
     or (col = 'tarefas/' || auth.uid()::text || '/itens')
@@ -60,7 +60,7 @@ language sql stable set search_path = public as $$
 -- Only admins may delete players and coaches (interns can still edit them).
 create or replace function public.can_delete(col text, doc_id text) returns boolean
 language sql stable set search_path = public as $$
-  select public.can_write(col, doc_id) and (col not in ('jogadores','treinadores') or public.is_admin()) $$;
+  select public.can_write(col, doc_id) and (col not in ('jogadores','treinadores','inscricoes') or public.is_admin()) $$;
 
 -- ───────────────────────── Row level security ─────────────────────────
 alter table public.profiles enable row level security;
@@ -165,6 +165,37 @@ begin
    where path = 'treinadores/' || cid;
   return due::text;
 end $$;
+
+-- ───────────────────────── Public sign-up forms (front page) ─────────────────────────
+-- Anyone may call this (no login). It only ever inserts into "inscricoes"; staff review each one in the dashboard
+-- and choose "Add as coach / Add as player", so nothing from the public reaches the Coach Portal on its own.
+create or replace function public.public_signup(p_tipo text, p_dados jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  campos text[] := case p_tipo
+    when 'coach'  then array['nome','cargo','universidade','divisao','genero','telefone','email']
+    when 'player' then array['nome','nascimento','posicao','altura','genero','nacionalidade','clube','video','email','telefone','emailPais'] end;
+  d jsonb := '{}'::jsonb; k text; v text; em text;
+  agora text := to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+begin
+  if campos is null or jsonb_typeof(p_dados) <> 'object' then raise exception 'Invalid form' using errcode = '22023'; end if;
+  if coalesce(p_dados->>'website','') <> '' then return; end if;            -- bots fill the hidden field
+  foreach k in array campos loop
+    v := left(trim(coalesce(p_dados->>k, '')), 300);
+    if v <> '' then d := d || jsonb_build_object(k, v); end if;
+  end loop;
+  em := lower(coalesce(d->>'email',''));
+  if coalesce(d->>'nome','') = '' or em !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' then raise exception 'Name and a valid email are required' using errcode = '22023'; end if;
+  if (select count(*) from public.docs where collection = 'inscricoes' and lower(data->>'email') = em and updated_at > now() - interval '1 day') >= 2
+    then raise exception 'already received' using errcode = '22023'; end if;
+  if (select count(*) from public.docs where collection = 'inscricoes' and updated_at > now() - interval '10 minutes') >= 30
+    then raise exception 'too many requests' using errcode = '22023'; end if;
+  k := 'i' || floor(extract(epoch from clock_timestamp())*1000)::bigint || substr(md5(random()::text), 1, 6);
+  insert into public.docs (path, collection, id, data)
+  values ('inscricoes/' || k, 'inscricoes', k, d || jsonb_build_object('tipo', p_tipo, 'email', em, 'estado', 'new', 'criado', agora, 'consentimento', agora));
+end $$;
+revoke all on function public.public_signup(text, jsonb) from public;
+grant execute on function public.public_signup(text, jsonb) to anon, authenticated;
 
 -- Used by the Edge Function (service role only) to find an existing login by email.
 create or replace function public.user_id_by_email(p_email text) returns uuid
