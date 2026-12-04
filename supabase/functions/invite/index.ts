@@ -12,7 +12,7 @@
 // Deploy:  supabase functions deploy invite
 // Secrets: supabase secrets set SITE_URL=https://your-site.example   (folder that holds index.html)
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import nodemailer from "npm:nodemailer@6.9.16";
 import { inviteHtml, resetHtml } from "./emails.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -33,9 +33,9 @@ const GMAIL_USER = (Deno.env.get("GMAIL_USER") || "").trim();
 const GMAIL_PASS = (Deno.env.get("GMAIL_APP_PASSWORD") || "").replace(/\s+/g, "");
 
 async function mail(to: string, subject: string, html: string, text: string) {
-  const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: GMAIL_USER, password: GMAIL_PASS } } });
-  try { await client.send({ from: `Hoopticket College <${GMAIL_USER}>`, to, replyTo: GMAIL_USER, subject, content: text, html }); }
-  finally { await client.close(); }
+  const client = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: GMAIL_USER, pass: GMAIL_PASS } });
+  try { await client.sendMail({ from: { name: "Hoopticket College", address: GMAIL_USER }, to, replyTo: GMAIL_USER, subject, text, html }); }
+  finally { client.close(); }
 }
 
 Deno.serve(async (req) => {

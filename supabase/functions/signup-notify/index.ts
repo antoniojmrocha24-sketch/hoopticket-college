@@ -4,9 +4,9 @@
 //   2. emails the admins an alert with the details and a link to the dashboard
 // Each sign-up is emailed once (data.mailEm) and only within 15 minutes of being created, so the endpoint
 // cannot be used to send email to arbitrary addresses or to repeat messages.
-// Email goes through Gmail SMTP. Secrets: GMAIL_USER, GMAIL_APP_PASSWORD (same as send-profiles).
+// Email goes through Gmail SMTP (nodemailer: it encodes long subjects with accents correctly). Secrets: GMAIL_USER, GMAIL_APP_PASSWORD (same as send-profiles).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -95,23 +95,23 @@ Deno.serve(async (req) => {
   const { data: admins } = await admin.from("profiles").select("email").eq("papel", "admin");
   const staff = [...new Set((admins || []).map(a => String(a.email || "").trim().toLowerCase()).filter(e => EMAIL.test(e)))];
 
-  const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: GMAIL_USER, password: GMAIL_PASS } } });
+  const client = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: GMAIL_USER, pass: GMAIL_PASS } });
   const sent: string[] = [];
   try {
     if (EMAIL.test(String(d.email || ""))) {
       const m = confirmation(d);
       const cc = d.tipo === "player" && EMAIL.test(String(d.emailPais || "")) ? [String(d.emailPais)] : undefined;
-      await client.send({ from: `Hoopticket College <${GMAIL_USER}>`, to: String(d.email), cc, replyTo: GMAIL_USER, subject: m.subject, content: m.text, html: m.html });
+      await client.sendMail({ from: { name: "Hoopticket College", address: GMAIL_USER }, to: String(d.email), cc, replyTo: GMAIL_USER, subject: m.subject, text: m.text, html: m.html });
       sent.push("confirmation");
     }
     if (staff.length) {
       const m = alert(d);
-      await client.send({ from: `Hoopticket College <${GMAIL_USER}>`, to: staff, replyTo: String(d.email || GMAIL_USER), subject: m.subject, content: m.text, html: m.html });
+      await client.sendMail({ from: { name: "Hoopticket College", address: GMAIL_USER }, to: staff, replyTo: String(d.email || GMAIL_USER), subject: m.subject, text: m.text, html: m.html });
       sent.push("alert");
     }
   } catch (e) {
     console.error("signup-notify", e);
     return out(200, { ok: false, reason: "send_failed", sent });
-  } finally { await client.close(); }
+  } finally { client.close(); }
   return out(200, { ok: true, sent });
 });

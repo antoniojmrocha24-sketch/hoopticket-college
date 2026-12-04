@@ -8,7 +8,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import * as lib from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import nodemailer from "npm:nodemailer@6.9.16";
+import { Buffer } from "node:buffer";
 import { buildProfilePdf } from "./pdf.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -71,16 +72,16 @@ function emailHtml(coach: Doc, players: Doc[]) {
 
 async function send(to: string, coach: Doc, players: Doc[]) {
   const files = [];
-  for (const j of players) files.push({ filename: fileName(j.nome), content: await pdfFor(j, coach), encoding: "binary" as const, contentType: "application/pdf" });
-  const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: GMAIL_USER, password: GMAIL_PASS } } });
+  for (const j of players) files.push({ filename: fileName(j.nome), content: Buffer.from(await pdfFor(j, coach)), contentType: "application/pdf" });
+  const client = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: GMAIL_USER, pass: GMAIL_PASS } });
   try {
-    await client.send({
-      from: `Hoopticket College <${GMAIL_USER}>`, to, replyTo: GMAIL_USER,
+    await client.sendMail({
+      from: { name: "Hoopticket College", address: GMAIL_USER }, to, replyTo: GMAIL_USER,
       subject: players.length === 1 ? `Player profile: ${players[0].nome} · Hoopticket College` : `${players.length} player profiles · Hoopticket College`,
-      content: "Your player profiles from Hoopticket College are attached. A Hoopticket agent will call you within 1-2 business days.",
+      text: "Your player profiles from Hoopticket College are attached. A Hoopticket agent will call you within 1-2 business days.",
       html: emailHtml(coach, players), attachments: files,
     });
-  } finally { await client.close(); }
+  } finally { client.close(); }
 }
 
 Deno.serve(async (req) => {
