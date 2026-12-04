@@ -169,7 +169,8 @@ end $$;
 -- ───────────────────────── Public sign-up forms (front page) ─────────────────────────
 -- Anyone may call this (no login). It only ever inserts into "inscricoes"; staff review each one in the dashboard
 -- and choose "Add as coach / Add as player", so nothing from the public reaches the Coach Portal on its own.
-create or replace function public.public_signup(p_tipo text, p_dados jsonb) returns void
+drop function if exists public.public_signup(text, jsonb);
+create function public.public_signup(p_tipo text, p_dados jsonb) returns text
 language plpgsql security definer set search_path = public as $$
 declare
   campos text[] := case p_tipo
@@ -179,7 +180,7 @@ declare
   agora text := to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   if campos is null or jsonb_typeof(p_dados) <> 'object' then raise exception 'Invalid form' using errcode = '22023'; end if;
-  if coalesce(p_dados->>'website','') <> '' then return; end if;            -- bots fill the hidden field
+  if coalesce(p_dados->>'website','') <> '' then return ''; end if;         -- bots fill the hidden field
   foreach k in array campos loop
     v := left(trim(coalesce(p_dados->>k, '')), 300);
     if v <> '' then d := d || jsonb_build_object(k, v); end if;
@@ -193,9 +194,20 @@ begin
   k := 'i' || floor(extract(epoch from clock_timestamp())*1000)::bigint || substr(md5(random()::text), 1, 6);
   insert into public.docs (path, collection, id, data)
   values ('inscricoes/' || k, 'inscricoes', k, d || jsonb_build_object('tipo', p_tipo, 'email', em, 'estado', 'new', 'criado', agora, 'consentimento', agora));
+  return k;                                                                 -- id for the signup-notify emails
 end $$;
 revoke all on function public.public_signup(text, jsonb) from public;
 grant execute on function public.public_signup(text, jsonb) to anon, authenticated;
+
+-- signup-notify Edge Function (service role only): marks a fresh sign-up as emailed, once, and returns it.
+create or replace function public.signup_claim_mail(p_id text) returns jsonb
+language sql security definer set search_path = public as $$
+  update public.docs set data = data || jsonb_build_object('mailEm', to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+   where path = 'inscricoes/' || p_id and not (data ? 'mailEm')
+     and (data->>'criado')::timestamptz > now() - interval '15 minutes'
+  returning data $$;
+revoke all on function public.signup_claim_mail(text) from public, anon, authenticated;
+grant execute on function public.signup_claim_mail(text) to service_role;
 
 -- Used by the Edge Function (service role only) to find an existing login by email.
 create or replace function public.user_id_by_email(p_email text) returns uuid

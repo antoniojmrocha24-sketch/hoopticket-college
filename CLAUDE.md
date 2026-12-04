@@ -8,7 +8,7 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
 - `site/signin.html` – sign-in (Supabase email + password). `forgot-password.html` → reset email; `set-password.html` = page opened by invitation / reset emails.
 - `site/dashboard.html` – staff dashboard. View depends on the signed-in role (admin = full, intern = intern view).
   - Coach form: "Coach Portal access · the coach agreed" checkbox → on save, the `invite` Edge Function emails the coach a link to create a password.
-  - Overview has a "Website sign-ups" box: open one → Add as coach / Add as player (creates the doc) or Dismiss. Nothing from the public reaches the Coach Portal until staff add it.
+  - Overview has a "Website sign-ups" box: open one → Add + portal access (coach created and invited in one click) / Add as coach / Add as player, or Dismiss. Nothing from the public reaches the Coach Portal until staff add it.
   - Tabs: Overview (fits one screen), Players, Coaches, Team (admin only).
   - Coaches: a sortable table (filters All/Mine/No owner/Late/Never contacted/Portal request, 50 per page; interns default to Mine) and a side panel per coach with tabs "Pipeline & contacts" and "Needs" (‹ › / ↑ ↓ move between coaches, Esc closes; full screen on phones).
     Several "needs" per coach, each with criteria that filter players live; pipeline stages; contact log with mandatory next step + date; standard step timings (definicoes/prazos).
@@ -26,6 +26,7 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
 - `site/config.js` holds the Supabase URL + anon key.
 - `supabase/schema.sql`: tables, RLS, `doc_update`, coach-only RPCs (`portal_me`, `portal_players`, `portal_set_shortlist`, `portal_request`). Coaches have no direct table access.
 - `supabase/functions/send-profiles`: builds the one-page coach PDF per player (`pdf.js`, pdf-lib, Oswald/Archivo from jsDelivr) and emails it via Gmail SMTP (secrets GMAIL_USER, GMAIL_APP_PASSWORD). Coaches never download PDFs; staff can preview ("Coach PDF" in a player) and resend ("Email the PDFs" on a coach).
+- `supabase/functions/signup-notify`: after a front-page sign-up (`public_signup` returns its id) emails the person a "we received it" message (player: parent in cc) and alerts all admins. Once per sign-up, only within 15 min (`signup_claim_mail`, service role only).
 - `supabase/functions/invite`: sends invitations (kind coach | staff | coach-revoke), writes `profiles` + `convite` on the coach.
 
 ## Data model (collections)

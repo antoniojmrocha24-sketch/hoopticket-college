@@ -370,6 +370,7 @@ const ini = n => String(n||"?").split(/\s+/).filter(Boolean).slice(0,2).map(x=>x
 const idade = d => { if (!d) return null; const b = new Date(d), n = new Date(); if (isNaN(b)) return null; let a = n.getFullYear()-b.getFullYear(); if (n.getMonth()<b.getMonth() || (n.getMonth()===b.getMonth() && n.getDate()<b.getDate())) a--; return a; };
 const pes = cm => { const n = num(cm); if (!n) return ""; const i = Math.round(n/2.54); return Math.floor(i/12)+"’"+(i%12)+"”"; };
 const fmtD = d => { if (!d) return ""; const t = new Date(d+"T12:00:00"); return isNaN(t) ? d : t.toLocaleDateString("en-GB",{day:"2-digit",month:"short"}); };
+const EMAILRX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isYT = u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||"");
 const safeUrl = u => /^https:\/\//i.test(u||"") || /^\/_blob\//.test(u||"") ? u : "";
 const jogName = id => (S.jog.find(j => j.id === id) || {}).nome || "Removed player";
@@ -592,19 +593,22 @@ function openSignup(x){
     : [["Date of birth",x.nascimento ? fmtD(x.nascimento)+(idade(x.nascimento) != null ? " ("+idade(x.nascimento)+" yrs)" : "") : ""],["Position",x.posicao],["Height",x.altura ? x.altura+" cm" : ""],
        ["Team",x.genero === "F" ? "Women's" : "Men's"],["Nationality",x.nacionalidade],["Current club",x.clube],["Highlights",x.video],["Email",x.email],["Phone",x.telefone],["Parent / guardian email",x.emailPais]];
   const marcar = (estado, extra) => S.db.doc("inscricoes/"+x.id).update({estado, decididoEm:now(), decididoPor:S.uid||"", ...(extra||{})});
-  const add = async () => {
+  const add = async (acesso) => {
+    if (acesso && !EMAILRX.test(x.email||"")){ toast("This sign-up has no valid email for portal access"); return; }
     const ref = S.db.collection(coach ? "treinadores" : "jogadores").doc();
     const base = {atualizado:now(), criado:now(), atualizadoPor:S.uid||"", criadoPor:S.uid||"", origem:"website"};
     const d = coach
       ? {nome:x.nome, universidade:x.universidade||"", divisao:x.divisao||"", genero:x.genero||"M", email:x.email||"", telefone:x.telefone||"", cargo:x.cargo||"", cidade:"",
          notas:"Signed up on the website on "+fmtD((x.criado||"").slice(0,10))+".", pedido:PED0(), needs:[], enviados:[], historico:[],
-         responsavel:S.uid||"", responsavelEm:now(), etapa:"lead", etapaEm:now(), ...base}
+         responsavel:S.uid||"", responsavelEm:now(), etapa:"lead", etapaEm:now(), ...base,
+         ...(acesso ? {portalAutorizado:true, portalAutorizadoEm:now(), portalAutorizadoPor:S.uid||""} : {})}
       : {nome:x.nome, posicao:x.posicao||"", genero:x.genero||"M", nacionalidade:x.nacionalidade||"", nascimento:x.nascimento||"", altura:num(x.altura) ?? null,
          clube:x.clube||"", video:isYT(x.video) ? x.video : "", semestre:"Fall", docs:{},
          contacto:[x.email, x.telefone, x.emailPais ? "parent/guardian: "+x.emailPais : ""].filter(Boolean).join(" · "),
          notas:"Applied on the website on "+fmtD((x.criado||"").slice(0,10))+".", ...base};
     if (!(await write(async () => { await ref.set(d); await marcar("added", {ref:(coach ? "treinadores/" : "jogadores/")+ref.id}); }, coach ? "Coach added" : "Player added"))) return;
     autoLog((coach ? "coach:" : "player:")+ref.id, (coach ? "Added coach " : "Added player ")+x.nome+" (website sign-up)", coach ? "Coach outreach" : "Player profile / data", coach ? {treinadorId:ref.id} : {jogadorId:ref.id});
+    if (coach && acesso) sendInvite(ref.id);
     if (coach){ S.tSel = ref.id; go("trein"); } else { const j = S.jog.find(y => y.id === ref.id); if (j) openPlayer(j); }
   };
   modal(el("div",{class:"sheet"},
@@ -612,9 +616,10 @@ function openSignup(x){
     el("p",{class:"hint"}, "Sent from the website on "+fmtD((x.criado||"").slice(0,10))+". The person agreed to be contacted."),
     el("div",{class:"fields"}, linhas.filter(l => l[1]).map(([l,v]) => el("div",{class:"f",style:"display:grid;gap:2px"}, l, el("b",{style:"font-weight:600;word-break:break-word"},
       /^https:\/\//.test(v) ? el("a",{href:v,target:"_blank",rel:"noopener"}, v) : /@/.test(v) && !/\s/.test(v) ? el("a",{href:"mailto:"+v}, v) : v)))),
-    el("p",{class:"hint"}, coach ? "Adding creates the coach in Coaches. To give portal access, tick Coach Portal access on the coach." : "Adding creates the player, who then shows in the Coach Portal. Complete the profile after."),
+    el("p",{class:"hint"}, coach ? "Check that they coach at this college (e.g. the team's staff page). \u201cAdd + portal access\u201d creates the coach and emails the login link right away; \u201cAdd as coach\u201d only creates the coach." : "Adding creates the player, who then shows in the Coach Portal. Complete the profile after."),
     S.canWrite ? el("div",{class:"actions"}, el("button",{class:"btn",type:"button",onclick:()=>write(() => marcar("dismissed"), "Dismissed")},"Dismiss"),
-      el("div",{class:"r"}, el("button",{class:"btn",type:"button",onclick:closeModal},"Close"), el("button",{class:"btn primary",type:"button",onclick:add}, coach ? "Add as coach" : "Add as player"))) : null));
+      el("div",{class:"r"}, el("button",{class:"btn",type:"button",onclick:closeModal},"Close"), coach ? el("button",{class:"btn",type:"button",onclick:()=>add(false)}, "Add as coach") : null,
+        el("button",{class:"btn primary",type:"button",onclick:()=>add(coach)}, coach ? "Add + portal access" : "Add as player"))) : null));
 }
 // Portal requests box (Overview). Requests not seen yet carry a red dot until that coach is opened.
 const ESTADOS = [["new","Open"],["contacted","Contacted"],["closed","Closed"]];

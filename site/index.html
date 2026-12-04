@@ -217,8 +217,10 @@ function send(form, tipo){
     if (!window.hoop || !window.hoop.configured) return showErr("The form is not available right now. Please try again later.");
     btn.disabled = true; const label = btn.textContent; btn.textContent = "Sending…";
     try {
-      const { error } = await window.hoop.sb.rpc("public_signup", { p_tipo: tipo, p_dados: d });
+      const { data: id, error } = await window.hoop.sb.rpc("public_signup", { p_tipo: tipo, p_dados: d });
       if (error) throw error;
+      // "We received it" email to the person + alert to the team (best effort: the sign-up is already saved).
+      if (id && window.hoop.sb.functions) window.hoop.sb.functions.invoke("signup-notify", { body: { id } }).catch(() => {});
       const ok = document.createElement("div"); ok.className = "done"; ok.setAttribute("role","status");
       ok.innerHTML = tipo === "coach"
         ? "<b>Thank you</b><span>We received your request. We'll confirm you and email your Coach Portal login.</span>"
