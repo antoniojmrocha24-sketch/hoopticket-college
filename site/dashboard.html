@@ -918,7 +918,7 @@ function viewJog(){
     el("div",{class:"sechead"}, el("div",{}, el("h2",{},"Players"), el("p",{class:"hint"},"Your college prospects. Tap a player to view or edit the profile.")),
       S.canWrite ? el("button",{class:"btn primary",type:"button",onclick:()=>openPlayer()},"+ New player") : null),
     el("div",{class:"chips"},
-      el("input",{class:"search",id:"q",type:"search",placeholder:"Search name, position, nationality…",value:S.q,oninput:e=>{ S.q = e.target.value; const p = e.target.selectionStart; render(); const i = $("#q"); if (i){ i.focus(); i.setSelectionRange(p,p); } }}),
+      el("input",{class:"search",id:"q",type:"search",autocomplete:"off",placeholder:"Search name, position, nationality…",value:S.q,oninput:e=>{ S.q = e.target.value; const p = e.target.selectionStart; render(); const i = $("#q"); if (i){ i.focus(); i.setSelectionRange(p,p); } }}),
       [["cartoes","Cards"],["lista","List"]].map(([v,l]) => el("button",{class:"chip",type:"button","aria-pressed":String(S.modo===v),onclick:()=>{ S.modo = v; try{localStorage.setItem("hcModo",v);}catch(e){} render(); }}, l))),
     el("div",{class:"chips",role:"group","aria-label":"Player pool"}, el("span",{class:"meta",style:"font-weight:600"},"Player pool"),
       [["all","All"],["us","American"],["eu","European / international"]].map(([v,l]) => el("button",{class:"chip",type:"button","aria-pressed":String(pool===v),onclick:()=>{ S.pool = v; render(); }}, l, el("span",{class:"c"}, S.jog.filter(j => v === "all" || (v === "us") === isUS(j)).length)))),
@@ -1002,7 +1002,7 @@ function viewTrein(){
       S.canWrite ? el("button",{class:"btn primary",type:"button",onclick:()=>openCoach()},"+ New coach") : null),
     !S.trein.length ? emptyBox("No coaches yet. Add a coach and what they are looking for.","Add coach",()=>openCoach()) : [
     el("div",{class:"chips"},
-      el("input",{class:"search",id:"tq",type:"search",placeholder:"Search name, school or phone…",value:S.tq,oninput:e=>{ S.tq = e.target.value; S.tPg = 0; const p = e.target.selectionStart; render(); const i = $("#tq"); if (i){ i.focus(); i.setSelectionRange(p,p); } }}),
+      el("input",{class:"search",id:"tq",type:"search",autocomplete:"off",placeholder:"Search name, school or phone…",value:S.tq,oninput:e=>{ S.tq = e.target.value; S.tPg = 0; const p = e.target.selectionStart; render(); const i = $("#tq"); if (i){ i.focus(); i.setSelectionRange(p,p); } }}),
       CT_F.map(([v,l]) => el("button",{class:"chip",type:"button","aria-pressed":String(f===v),onclick:()=>{ S.tF = v; S.tPg = 0; S.ctTblScroll = 0; render(); }}, l, el("span",{class:"c"}, S.trein.filter(x => ctFiltro(x, v)).length)))),
     el("div",{class:"ct-lay"+(t ? " open" : "")},
       el("div",{style:"display:grid;gap:8px;min-width:0"}, list.length ? tabela : el("div",{class:"empty"},"No coaches match this filter."), foot),
@@ -1834,7 +1834,16 @@ function openTask(t){
 }
 
 /* ---------- navegação ---------- */
-function go(v){ if (v === "team" && !S.isOwner) v = "geral"; S.view = v; if (v !== "jog") S.q = ""; render(); window.scrollTo({top:0}); }
+// Leaving a tab puts it back to normal: no old search, filter, sort, page or open panel.
+function resetViews(keepSel){
+  const sel = keepSel ? S.tSel : null;
+  S.q = ""; S.pool = undefined; S.tq = ""; S.tF = undefined; S.tPg = 0; S.tSort = undefined; S.tDir = undefined; S.tTab = undefined;
+  S.tSel = sel; S.ctTblScroll = 0; S.ctDrScroll = 0; S.histAll = null; S.pipeWho = undefined;
+  S.teamWho = undefined; S.teamTab = undefined; S.teamRv = undefined; S.przEdit = false;
+}
+function go(v){ if (v === "team" && !S.isOwner) v = "geral"; if (v !== S.view) resetViews(v === "trein"); S.view = v; render(); window.scrollTo({top:0}); }
+// Coming back to the page (browser back, reopened tab) always starts on the Overview.
+addEventListener("pageshow", e => { if (e.persisted){ resetViews(false); S.view = "geral"; render(); } });
 function render(){
   if (S.view === "team" && (!S.isOwner || S.preview)) S.view = "geral";
   document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.view === S.view)); if (b.dataset.view === "team") b.hidden = !S.isOwner;  });
