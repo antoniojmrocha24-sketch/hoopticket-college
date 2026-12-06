@@ -48,8 +48,10 @@ async function photoOf(j: Doc): Promise<{ bytes: Uint8Array } | null> {
   if (!/^https:\/\//i.test(u) || !u.startsWith(URL_ + "/storage/v1/object/public/")) return null;   // only our own Storage
   try { const r = await fetch(u); if (!r.ok) return null; return { bytes: new Uint8Array(await r.arrayBuffer()) }; } catch { return null; }
 }
+// Our contact details for the PDF footer: Team → Settings in the dashboard (definicoes/contacto), else the sending address.
+let contactOf: () => Promise<Doc> = async () => ({ email: GMAIL_USER });
 const pdfFor = async (j: Doc, coach: Doc) =>
-  await buildProfilePdf(lib, fontkit, { player: j, coach, date: today(), assets: await loadAssets(), photo: await photoOf(j) });
+  await buildProfilePdf(lib, fontkit, { player: j, coach, date: today(), assets: await loadAssets(), photo: await photoOf(j), contact: await contactOf() });
 
 function emailHtml(coach: Doc, players: Doc[]) {
   const name = String(coach.nome || "").replace(/^TEMPLATE\s*/i, "").replace(/^Coach\s*/i, "").trim();
@@ -99,6 +101,7 @@ Deno.serve(async (req) => {
   let body: Doc = {};
   try { body = await req.json(); } catch { return out(400, { error: "Bad request" }); }
   const getDoc = async (path: string) => (await admin.from("docs").select("data").eq("path", path).maybeSingle()).data?.data as Doc | undefined;
+  contactOf = async () => { const c = (await getDoc("definicoes/contacto")) || {}; return { ...c, email: c.email || GMAIL_USER }; };
 
   // Staff: look at the PDF before it goes out.
   if (body.kind === "preview") {

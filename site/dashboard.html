@@ -391,10 +391,10 @@ const isYT = u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||"
    fullGames = full game links (only in the coach PDF; the Coach Portal never gets them). Old videoFull is read as a full game. */
 const hlOf = j => [j.video, ...(Array.isArray(j.videosExtra) ? j.videosExtra : [])].filter(Boolean);
 const fgOf = j => Array.isArray(j.fullGames) ? j.fullGames.filter(Boolean) : (j.videoFull ? [j.videoFull] : []);
-function linkList(id, vals, addLbl){
+function linkList(id, vals, addLbl, ph){
   const box = el("div",{class:"ll",id});
   const ping = () => box.dispatchEvent(new Event("input",{bubbles:true}));
-  const row = v => { const r = el("div",{class:"ll-r"}, el("input",{type:"url",value:v||"",placeholder:"https://youtu.be/…",autocomplete:"off","aria-label":addLbl+" link"}),
+  const row = v => { const r = el("div",{class:"ll-r"}, el("input",{type:"url",value:v||"",placeholder:ph||"https://youtu.be/…",autocomplete:"off","aria-label":addLbl+" link"}),
     el("button",{class:"btn sm",type:"button",title:"Remove this link","aria-label":"Remove this link",onclick:()=>{ r.remove(); if (!box.querySelector(".ll-r")) box.insertBefore(row(""), add); ping(); }},"×")); return r; };
   const add = el("button",{class:"btn sm ll-add",type:"button",onclick:()=>{ const r = row(""); box.insertBefore(r, add); r.querySelector("input").focus(); }}, "+ Add "+addLbl.toLowerCase());
   (vals.length ? vals : [""]).forEach(v => box.append(row(v))); box.append(add);
@@ -1287,7 +1287,7 @@ function openPlayer(j){
     altura:keepH("p-alt", p.altura), envergadura:keepH("p-env", p.envergadura), peso:keepW("p-peso", p.peso),
     clube:val("p-clube"), liga:val("p-liga"), jogos:numVal("p-jogos"), pts:numVal("p-pts"), ast:numVal("p-ast"), reb:numVal("p-reb"), fgp:numVal("p-fgp"), tpp:numVal("p-tpp"),
     ...(() => { const hl = linksOf("p-hl"); return {video:hl[0]||"", videosExtra:hl.slice(1), fullGames:linksOf("p-fg"), videoFull:undefined}; })(), selecao:val("p-sel"), lesoes:p.lesoes && !p.notas ? undefined : p.lesoes,
-    anoEntrada:val("p-ano"), semestre:val("p-sem"), ingles:val("p-ing"), inglesProva:val("p-ingp"),
+    anoEntrada:val("p-ano"), semestre:val("p-sem"), passaporte:val("p-pass"), bio:val("p-bio"), premios:val("p-awards").split(/\n+/).map(x => x.trim()).filter(Boolean), redes:linksOf("p-soc"), ingles:val("p-ing"), inglesProva:val("p-ingp"),
     elegivel:val("p-eleg"), ajudaFin:val("p-fin"),
     refNome:val("p-refn"), refContacto:val("p-refc"), contacto:val("p-cont"), notas:val("p-notas")});
   const drawE = () => { eWrap.replaceChildren(eligBox(collect())); const a = idade(val("p-nasc")), o = document.getElementById("p-idade"); if (o) o.textContent = a != null ? a+" years" : "Add the date of birth"; };
@@ -1303,6 +1303,7 @@ function openPlayer(j){
     field("Second position", sel("p-pos2",[{v:"",l:"—"},...POS.map(x => ({v:x,l:x+" · "+POS_EN[x]}))],p.posicao2||"")),
     field("Gender", sel("p-gen",[{v:"M",l:"Male"},{v:"F",l:"Female"}],p.genero||"M")),
     field("Nationality", T("p-nac", p.nacionalidade, {list:"dl-pnac"})),
+    field("Passport(s)", T("p-pass", p.passaporte, {list:"dl-pnac",placeholder:"e.g. Portugal (EU), Angola"})),
     field("Date of birth", T("p-nasc", p.nascimento, {type:"date"})),
     field("Age", el("output",{id:"p-idade",class:"inp-ro","aria-live":"polite"}, idade(p.nascimento) != null ? idade(p.nascimento)+" years" : "Add the date of birth")),
     field("Height (ft\u2019in)", T("p-alt", ftIn(p.altura), {placeholder:"e.g. 6'3\""})),
@@ -1320,6 +1321,10 @@ function openPlayer(j){
     grp("Highlights · YouTube links, coaches see them in the portal and the PDF", linkList("p-hl", hlOf(p), "Highlight")),
     grp("Full games · YouTube links, only in the PDF (never in the Coach Portal)", linkList("p-fg", fgOf(p), "Full game")),
     field("National team", T("p-sel", p.selecao, {placeholder:"e.g. France U18 (2025)"})),
+    sec("For the coach PDF", "Coaches read this in the PDF"),
+    field("Bio", el("textarea",{id:"p-bio",maxlength:"700",placeholder:"3–5 sentences: who he is as a player and a person, his role, what stands out"}, p.bio||""), "full"),
+    field("Awards (one per line)", el("textarea",{id:"p-awards",placeholder:"e.g. MVP U18 National Championship 2025\nAll-Star Liga Sub-20"}, Array.isArray(p.premios) ? p.premios.join("\n") : ""), "full"),
+    grp("Social media · Instagram, X, TikTok, Eurobasket, etc.", linkList("p-soc", Array.isArray(p.redes) ? p.redes : [], "Social link", "https://instagram.com/…")),
     sec("Availability"),
     field("College start year", N("p-ano", p.anoEntrada, "e.g. "+(new Date().getFullYear()+1))),
     field("Semester", sel("p-sem",[{v:"Fall",l:"Fall"},{v:"Spring",l:"Spring"}],p.semestre||"Fall")),
@@ -1339,6 +1344,7 @@ function openPlayer(j){
     const d = {...collect(), atualizado:now(), criado:p.criado||now()};
     if (!d.nome) return;
     if (["p-alt","p-env"].some(id => Number.isNaN(ftParse(val(id))))){ toast("Write heights like 6'3\" (feet and inches)"); return; }
+    if ((d.redes||[]).some(u => !/^https:\/\/[^\s]+$/i.test(u))){ toast("Social links must start with https://"); return; }
     if ([...hlOf(d), ...fgOf(d)].some(u => !isYT(u))){ toast("Video links must be YouTube links (youtube.com or youtu.be)"); return; }
     const ref = p.id ? S.db.collection("jogadores").doc(p.id) : S.db.collection("jogadores").doc();
     d.atualizadoPor = S.uid || ""; if (!p.id) d.criadoPor = S.uid || "";
@@ -1411,7 +1417,7 @@ async function autoLog(key, titulo, tipo, extra){
 }
 const LBL = {nome:"name",foto:"photo",fotoOriginal:"photo",fotoCrop:"photo crop",posicao:"position",posicao2:"second position",nacionalidade:"nationality",nascimento:"date of birth",altura:"height",envergadura:"wingspan",peso:"weight",
   clube:"team",liga:"league",jogos:"games",pts:"points",ast:"assists",reb:"rebounds",fgp:"FG%",tpp:"3PT%",video:"season highlights link",videosExtra:"more highlights links",fullGames:"full game links",selecao:"national team",
-  anoEntrada:"enrollment year",ingles:"English level",inglesProva:"English diplomas / tests",
+  anoEntrada:"enrollment year",passaporte:"passport",bio:"bio",premios:"awards",redes:"social links",ingles:"English level",inglesProva:"English diplomas / tests",
   elegivel:"eligible",ajudaFin:"financial help",refNome:"reference",refContacto:"reference contact",contacto:"contact",notas:"additional comments"};
 function diffJog(p, d){
   const ch = Object.keys(LBL).filter(k => String(p[k] ?? "") !== String(d[k] ?? "")).map(k => LBL[k]);
@@ -1669,6 +1675,23 @@ function prazos(){
   return {done, abertos};
 }
 const prazoPill = x => x.atraso > 0 ? el("span",{class:"pill p-bad",title:(x.std ? "Standard deadline " : "Deadline ")+fmtD(x.prazo)}, "Late "+x.atraso+(x.atraso===1?" day":" days")) : el("span",{class:"pill p-ok",title:"Deadline "+fmtD(x.prazo)}, "On time");
+// Our contact details, printed at the bottom of every coach PDF.
+function contactoBox(){
+  const c = S.contacto || {}, ed = !!S.ctEdit, F = [["nome","Name","e.g. António Rocha"],["cargo","Role","e.g. Founder & agent"],["email","Email","name@…"],["telefone","Phone / WhatsApp","+351 …"],["site","Website","https://…"]];
+  if (!ed) return el("section",{class:"box",style:"gap:8px"},
+    el("div",{class:"row"}, el("div",{}, el("h3",{},"Our contact on the PDF"), el("p",{class:"hint",style:"margin:0"},"Printed at the bottom of every player PDF sent to coaches.")),
+      S.isOwner ? el("button",{class:"btn sm",type:"button",onclick:()=>{ S.ctEdit = true; render(); }}, c.email || c.telefone ? "Edit" : "Add") : null),
+    el("p",{class:"meta",style:"margin:0"}, [c.nome, c.cargo, c.email, c.telefone, c.site].filter(Boolean).join(" · ") || "Not set yet: the PDF shows only the sending email."));
+  const ins = {};
+  return el("section",{class:"box",style:"gap:8px"},
+    el("h3",{},"Our contact on the PDF"),
+    el("div",{style:"display:grid;gap:6px"}, F.map(([k,l,ph]) => el("label",{style:"display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px;align-items:center"},
+      el("span",{}, l), (ins[k] = el("input",{class:"inp",type:"text",value:c[k]||"",placeholder:ph,style:"width:100%;min-height:38px"}))))),
+    el("div",{class:"chips"}, el("button",{class:"btn sm",type:"button",onclick:()=>{ S.ctEdit = false; render(); }},"Cancel"),
+      el("button",{class:"btn sm primary",type:"button",onclick:async ()=>{ const d = {}; F.forEach(([k]) => d[k] = ins[k].value.trim());
+        if (d.site && !/^https?:\/\//i.test(d.site)) d.site = "https://"+d.site;
+        S.ctEdit = false; await write(() => S.db.doc("definicoes/contacto").set({...d, atualizado:now(), por:S.uid||""}), "Contact saved", true); render(); }},"Save")));
+}
 function prazosBox(){
   const passos = CTYPES.map(c => c[0]).filter(x => x !== "Note");
   const abertoEd = !!S.przEdit, def = passos.filter(k => num(S.prz[k]) != null);
@@ -1771,7 +1794,7 @@ function viewTeam(){
   else if (tab === "done") corpo = tabela([["Done","width:90px"],["Step"],["Who","width:180px"],["Due","width:90px"],["Result","width:110px"]],
     feitosF.map(x => el("tr",{class:"tm-click",onclick:()=>abrir(x.t)}, el("td",{class:"tm-d"}, fmtD(x.h.data)), el("td",{}, el("b",{}, x.h.tipo), " · "+x.t.nome),
       el("td",{}, nomeP(x.por)+(x.dono && x.dono !== x.por ? " (for "+nomeP(x.dono)+")" : "")), el("td",{class:"meta"}, fmtD(x.prazo)), el("td",{}, prazoPill(x)))), "No completed steps yet.");
-  else corpo = el("div",{class:"tm-set"}, acessoBox(true), prazosBox(), donosBox(true));
+  else corpo = el("div",{class:"tm-set"}, acessoBox(true), contactoBox(), prazosBox(), donosBox(true));
   return el("section",{style:"display:grid;gap:10px"},
     el("div",{class:"row"}, el("h2",{style:"margin:0"},"Team"), el("button",{class:"btn sm primary",type:"button",onclick:inviteStaff},"+ Invite")),
     el("div",{class:"tm-cards"}, card("all","Everyone", (ids.length||0)+(ids.length===1?" person":" people")), ids.map(id => card(id, nomeP(id), papelDe(id))), vagos.map(vago)),
@@ -1873,6 +1896,7 @@ render();
   db.collection("jogadores").onSnapshot(s => { S.jog = map(s); stamp(); done("jogadores"); }, err);
   db.collection("treinadores").onSnapshot(s => { S.trein = map(s); stamp(); loadNames(); done("treinadores"); }, err);
   db.collection("definicoes").onSnapshot(s => { const d = s.docs.find(x => x.id === "prazos"); S.prz = d ? ((d.data()||{}).dias || {}) : {};
+    const ct = s.docs.find(x => x.id === "contacto"); S.contacto = ct ? (ct.data()||{}) : {};
     const e = s.docs.find(x => x.id === "equipa"); const ed = e ? (e.data()||{}) : {}; const sl = ed.slots; if (Array.isArray(sl) && sl.length) S.slots = sl;
     S.gestores = Array.isArray(ed.gestores) ? ed.gestores : []; mgrSync(); autoSlots(); render(); }, () => {});
   subTar(S.uid);
