@@ -260,10 +260,11 @@ details.near summary{cursor:pointer;font:600 1rem var(--display);text-transform:
 .bell{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}.bell svg{width:20px;height:20px}.bell .bdg{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font:700 .72rem/20px Archivo,sans-serif;text-align:center}
 .ndot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:6px;vertical-align:middle;flex:none}
 #portalBox.flash{animation:pbflash 1.8s ease}@keyframes pbflash{0%,45%{box-shadow:0 0 0 3px var(--bad)}100%{box-shadow:none}}
-.ovh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ovh>*:last-child{flex:none}.ovh .hint{font-size:.8rem;margin:1px 0 0}
+.ovh{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}.ovh>h3{min-width:0}.ovh>:not(h3){flex:none}.ovhd .hint{font-size:.8rem;margin:2px 0 0}
 .ovbody{min-height:0}
 .ov.fit .ovbody{overflow:auto;overscroll-behavior:contain}
-.ov:not(.fit) .ovbody{max-height:420px;overflow:auto}
+.ov:not(.fit) .ovbody{max-height:360px;overflow:auto}
+.ov:not(.fit) .ovgrid{grid-template-rows:none;align-items:start}.ov:not(.fit) .ovcol{grid-template-rows:none!important}
 .ovb .lrow{padding:7px 2px}
 .empty.sm{padding:14px;font-size:.88rem}
 @media (max-width:1100px){.ovgrid.c4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}.board.b6,.board.b5{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -494,7 +495,7 @@ const nCrit = p => p.pos.length + p.nac.length + ["pool","altMin","altMax","envM
 /* ---------- visão geral ---------- */
 
 /* ---------- overview (one screen) ---------- */
-const box = (titulo, hint, corpo, extra) => el("section",{class:"box ovb"}, el("div",{class:"ovh"}, el("div",{}, el("h3",{}, titulo), hint ? el("p",{class:"hint"}, hint) : null), extra || null), el("div",{class:"ovbody"}, corpo));
+const box = (titulo, hint, corpo, extra) => el("section",{class:"box ovb"}, el("div",{class:"ovhd"}, el("div",{class:"ovh"}, el("h3",{}, titulo), extra || null), hint ? el("p",{class:"hint"}, hint) : null), el("div",{class:"ovbody"}, corpo));
 const vazio = t => el("div",{class:"empty sm"}, t);
 function viewOverview(){
   const mgr = S.isMgr;
@@ -668,9 +669,11 @@ function portalOv(ts){
 function abrirCoach(id){ S.tSel = id; go("trein"); }
 function fitOverview(){
   const o = document.querySelector(".ov"); if (!o) return;
-  if (window.innerWidth < 900 || window.innerHeight < 600){ o.style.height = ""; o.classList.remove("fit"); return; }
-  o.classList.add("fit"); o.style.height = Math.max(420, window.innerHeight - o.getBoundingClientRect().top - window.scrollY - 14)+"px";
-  const extra = document.documentElement.scrollHeight - window.innerHeight; if (extra > 0) o.style.height = Math.max(420, parseFloat(o.style.height) - extra)+"px";
+  // One screen only when there is room for it; on short screens (or zoomed in) the boxes keep a readable height and the page scrolls.
+  const h = window.innerHeight - o.getBoundingClientRect().top - window.scrollY - 14;
+  if (window.innerWidth < 900 || h < 760){ o.style.height = ""; o.classList.remove("fit"); return; }
+  o.classList.add("fit"); o.style.height = h+"px";
+  const extra = document.documentElement.scrollHeight - window.innerHeight; if (extra > 0) o.style.height = Math.max(760, parseFloat(o.style.height) - extra)+"px";
 }
 window.addEventListener("resize", fitOverview);
 const portalDe = t => Array.isArray(t.pedidosPortal) ? t.pedidosPortal : [];

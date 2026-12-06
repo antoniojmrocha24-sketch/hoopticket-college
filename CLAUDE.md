@@ -10,7 +10,7 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
   - Coach form: "Coach Portal access · the coach agreed" checkbox → on save, the `invite` Edge Function emails the coach a link to create a password.
   - Overview: no Coming up / Coach needs boxes. "Manuals & contracts" box = links (Google Drive etc.) to manuals, the Hoopticket agreement and contracts, grouped by type (`definicoes/recursos` {itens:[{id,titulo,tipo,nota,url}]}); admin adds/removes, interns read. Links only, because the `fotos` bucket is public.
   - Overview has a "Website sign-ups" box: open one → Add + portal access (coach created and invited in one click) / Add as coach / Add as player, or Dismiss. Nothing from the public reaches the Coach Portal until staff add it.
-  - Tabs: Overview (fits one screen), Players, Coaches, Team (admin only).
+  - Tabs: Overview (fits one screen only when the window is tall enough, else boxes keep a readable height and the page scrolls), Players, Coaches, Team (admin only).
   - Coaches: a sortable table (filters All/Mine/No owner/Late/Never contacted/Portal request, 50 per page; interns default to Mine) and a side panel per coach with tabs "Pipeline & contacts" and "Needs" (‹ › / ↑ ↓ move between coaches, Esc closes; full screen on phones).
     The table grows with the page (no inner scroll box); the side panel is sticky. Quick add and the full coach form both have "Additional comments" (`notas`).
     Several "needs" per coach, each with criteria that filter players live; pipeline stages; contact log with mandatory next step + date; standard step timings (definicoes/prazos).
