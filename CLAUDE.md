@@ -8,9 +8,11 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
 - `site/signin.html` – sign-in (Supabase email + password). `forgot-password.html` → reset email; `set-password.html` = page opened by invitation / reset emails.
 - `site/dashboard.html` – staff dashboard. View depends on the signed-in role (admin = full, intern = intern view).
   - Coach form: "Coach Portal access · the coach agreed" checkbox → on save, the `invite` Edge Function emails the coach a link to create a password.
+  - Overview: no Coming up / Coach needs boxes. "Manuals & contracts" box = links (Google Drive etc.) to manuals, the Hoopticket agreement and contracts, grouped by type (`definicoes/recursos` {itens:[{id,titulo,tipo,nota,url}]}); admin adds/removes, interns read. Links only, because the `fotos` bucket is public.
   - Overview has a "Website sign-ups" box: open one → Add + portal access (coach created and invited in one click) / Add as coach / Add as player, or Dismiss. Nothing from the public reaches the Coach Portal until staff add it.
   - Tabs: Overview (fits one screen), Players, Coaches, Team (admin only).
   - Coaches: a sortable table (filters All/Mine/No owner/Late/Never contacted/Portal request, 50 per page; interns default to Mine) and a side panel per coach with tabs "Pipeline & contacts" and "Needs" (‹ › / ↑ ↓ move between coaches, Esc closes; full screen on phones).
+    The table grows with the page (no inner scroll box); the side panel is sticky. Quick add and the full coach form both have "Additional comments" (`notas`).
     Several "needs" per coach, each with criteria that filter players live; pipeline stages; contact log with mandatory next step + date; standard step timings (definicoes/prazos).
   - Players: eligibility set by hand (`elegivel` yes | no | empty = not checked → green / red / amber light, used by the cards and the needs filter) + `ajudaFin` (needs financial help yes | no); age shown from the date of birth.
     Measurements are typed and shown in US units (ft'in, lbs) but stored in cm / kg (`altura`, `envergadura`, `peso`), so filters and old data keep working.
