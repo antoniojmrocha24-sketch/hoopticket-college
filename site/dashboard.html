@@ -248,7 +248,7 @@ details.near summary{cursor:pointer;font:600 1rem var(--display);text-transform:
 .ovtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ovtop h2{font-size:1.25rem}.ovtop .hint{margin:0}
 .qa.sm{display:flex;gap:8px}.qa.sm button{padding:10px 16px;gap:0}.qa.sm b{font-size:.95rem}
-.board.b6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.board.b6{grid-template-columns:repeat(6,minmax(0,1fr))}.board.b5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .stat.sm{padding:8px 14px}.stat.sm .n{font-size:1.6rem;line-height:1.1}
 .ovgrid{display:grid;gap:12px;min-height:0}
 .ovgrid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -264,7 +264,7 @@ details.near summary{cursor:pointer;font:600 1rem var(--display);text-transform:
 .ov:not(.fit) .ovbody{max-height:420px;overflow:auto}
 .ovb .lrow{padding:7px 2px}
 .empty.sm{padding:14px;font-size:.88rem}
-@media (max-width:1100px){.ovgrid.c4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}.board.b6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.ovgrid.c4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}.board.b6,.board.b5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.ovgrid.c3,.ovgrid.c4{grid-template-columns:1fr}.qa.sm{width:100%}.qa.sm button{flex:1}}
 .board.pos5 .stat{cursor:pointer;text-align:left;font:inherit;color:inherit}
 .board.pos5 .stat:hover{border-color:var(--brand)}
@@ -550,7 +550,6 @@ function viewOverview(){
   const ab = S.trein.flatMap(t => openNeeds(t));
   const env = S.trein.flatMap(t => enviadosDe(t).map(e => ({...e, t}))).sort((a,b) => (b.d||"").localeCompare(a.d||""));
   const pr = S.trein.flatMap(t => portalDe(t).map(x => ({...x, t}))).sort((a,b) => (b.d||"").localeCompare(a.d||""));
-  const pj = S.jog.filter(colDe);
   const bPortal = portalOv(S.trein);
   const bNeeds = box("Coach needs", "Players matching each coach's open needs.",
     !S.trein.length ? vazio("No coaches yet.") :
@@ -559,19 +558,14 @@ function viewOverview(){
         el("span",{class:"big",style:"font-size:1.1rem;color:var(--accent)"}, on.length ? matchesCoach(t) : "—", el("small",{}, on.length ? "match" : "no needs")),
         el("span",{}, el("b",{},t.nome), el("span",{class:"meta"}, [t.universidade, on.length ? on.length+(on.length===1?" need":" needs") : ""].filter(Boolean).join(" · ") || "—")),
         el("span",{class:"meta"}, enviadosDe(t).length+" sent")); })));
-  const bPlace = box("Placements", "Committed players, next step.",
-    !pj.length ? vazio("No committed players yet.") :
-    el("div",{}, pj.map(j => { const g = colProg(j), c = S.trein.find(x => x.id === colDe(j).treinadorId);
-      return el("button",{class:"lrow",type:"button",onclick:()=>openPlayer(j)}, el("span",{class:"big",style:"font-size:.95rem"}, g.feitos+"/"+g.total),
-        el("span",{}, el("b",{}, j.nome), el("span",{class:"meta"}, (c ? (c.universidade || c.nome)+" · " : "")+(g.prox ? "Next: "+g.prox+(g.data ? " · "+fmtD(g.data) : "") : "All steps done"))), lz(g.cor)); })));
   const bSends = box("Latest sends", "Players sent to coaches.",
     !env.length ? vazio("No players sent yet.") :
     el("div",{}, env.slice(0,20).map(e => el("button",{class:"lrow",type:"button",onclick:()=>{ S.tSel = e.t.id; go("trein"); }},
       el("span",{class:"big",style:"font-size:.95rem"}, fmtD(e.d)), el("span",{}, el("b",{}, jogName(e.j)), el("span",{class:"meta"}, "→ "+e.t.nome)), el("span",{})))));
   return el("div",{class:"ov"}, head,
-    el("div",{class:"board b6"}, st(S.jog.length,"Players",null,()=>go("jog")), st(S.trein.length,"Coaches",null,()=>go("trein")), st(ab.length,"Open needs","var(--accent)"),
-      st(hojeL.length,"Due today / late", hojeL.length ? "var(--bad)" : ""), st(pr.length,"Portal requests", pr.length ? "var(--accent)" : ""), st(pj.length,"Committed")),
-    el("div",{class:"ovgrid c4"}, bTodo, bSoon, bGaps, bPortal, bNeeds, bPlace, bSends, signupsOv()));
+    el("div",{class:"board b5"}, st(S.jog.length,"Players",null,()=>go("jog")), st(S.trein.length,"Coaches",null,()=>go("trein")), st(ab.length,"Open needs","var(--accent)"),
+      st(hojeL.length,"Due today / late", hojeL.length ? "var(--bad)" : ""), st(pr.length,"Portal requests", pr.length ? "var(--accent)" : "")),
+    el("div",{class:"ovgrid c4"}, bTodo, bSoon, bGaps, bPortal, bNeeds, bSends, Object.assign(signupsOv(), {style:"grid-column:span 2"})));
 }
 // Sign-ups from the public front page (collection "inscricoes"). Staff add them as a coach / player or dismiss them.
 const inscNovas = () => S.insc.filter(x => (x.estado || "new") === "new").sort((a,b) => (b.criado||"").localeCompare(a.criado||""));
@@ -1130,7 +1124,7 @@ function coachPanel(t, nav){
         S.canWrite && openNeeds(t).length ? el("button",{class:"btn sm",type:"button",onclick:()=>partilharNeeds(t)},"Copy all needs") : null,
         el("button",{class:"btn sm",type:"button",onclick:()=>openCoach(t)},"Edit coach"))),
     tabBar,
-    tab === "pipe" ? [portalBox(t), pipeBox(t, true), colBox(t), escolaRow(t)] : [okBanner(t), tabs,
+    tab === "pipe" ? [portalBox(t), pipeBox(t, true), escolaRow(t)] : [okBanner(t), tabs,
     !critAberto ? el("section",{class:"box",style:"gap:8px"},
       el("div",{class:"row"}, el("div",{class:"chips"}, el("span",{class:"label"},"Looking for"), resumoPed(p).length ? resumoPed(p).map(x => el("span",{class:"pill p-acc"}, x)) : el("span",{class:"meta"},"No criteria yet")),
         S.canWrite ? el("button",{class:"btn sm",type:"button",onclick:()=>{ S.critOpen[critKey] = true; render(); }},"Edit criteria") : null)) :
@@ -1188,7 +1182,6 @@ function perfilTexto(j){
   if (j.gradStatus) L.push("High school: "+({done:"Graduated",final:"Final year",not:"Not yet graduated"}[j.gradStatus]||"")+(j.gradYear ? " ("+j.gradYear+")" : "")+(j.gpaUS ? " · GPA "+j.gpaUS+" (US scale)" : j.gpa ? " · Grades "+j.gpa : ""));
   if (j.engScore) L.push("English: "+(j.engTest||"Test")+" "+j.engScore);
   if (j.proPaid === "no") L.push("Amateur status: never paid beyond expenses");
-  if (j.curso) L.push("Intended major: "+j.curso);
   if (j.clube) L.push("Current team: "+j.clube+(j.liga ? " ("+j.liga+")" : ""));
   if (num(j.pts) != null) L.push("Stats: "+[f1(j.pts)+" PPG", num(j.ast)!=null ? f1(j.ast)+" APG" : "", num(j.reb)!=null ? f1(j.reb)+" RPG" : ""].filter(Boolean).join(" · ").replace(/,/g,"."));
   if (num(j.fgp) != null || num(j.tpp) != null) L.push("Shooting: "+[num(j.fgp)!=null ? j.fgp+"% FG" : "", num(j.tpp)!=null ? j.tpp+"% 3PT" : ""].filter(Boolean).join(" · "));
@@ -1297,20 +1290,11 @@ function openPlayer(j){
     altura:numVal("p-alt"), envergadura:numVal("p-env"), peso:numVal("p-peso"), mao:val("p-mao"),
     clube:val("p-clube"), liga:val("p-liga"), jogos:numVal("p-jogos"), pts:numVal("p-pts"), ast:numVal("p-ast"), reb:numVal("p-reb"), fgp:numVal("p-fgp"), tpp:numVal("p-tpp"),
     video:val("p-video"), videoFull:val("p-vfull"), selecao:val("p-sel"), lesoes:val("p-les"),
-    gradStatus:val("p-grad"), gradYear:val("p-gyear"), gpa:val("p-gpa"), gpaUS:numVal("p-gpaus"), curso:val("p-curso"), anoEntrada:val("p-ano"), semestre:val("p-sem"), ncaaId:val("p-ncaa"), satact:val("p-sat"),
+    gradStatus:val("p-grad"), gradYear:val("p-gyear"), gpa:val("p-gpa"), gpaUS:numVal("p-gpaus"), anoEntrada:val("p-ano"), semestre:val("p-sem"), ncaaId:val("p-ncaa"), satact:val("p-sat"),
     engTest:val("p-engt"), engScore:val("p-engs"), engDate:val("p-engd"),
     contratoClube:val("p-contr"), contratoAte:val("p-contrate"), buyout:val("p-buy"), proPaid:val("p-paid"), proDetalhes:val("p-paidd"),
     bolsa:val("p-bolsa"), familiaUSD:numVal("p-fam"),
-    refNome:val("p-refn"), refContacto:val("p-refc"), contacto:val("p-cont"), notas:val("p-notas"), docs,
-    colocacao: val("p-colt") ? {...col, treinadorId:val("p-colt")} : (p.colocacao ? {...col, treinadorId:""} : null)});
-  const col = JSON.parse(JSON.stringify(p.colocacao || {treinadorId:"", passos:{}}));
-  col.passos = col.passos || {};
-  const plBox = el("div",{class:"full",style:"display:grid;gap:6px"},
-    field("Committed to (coach)", sel("p-colt", [{v:"",l:"— Not committed yet"}, ...S.trein.slice().sort(byName).map(c => ({v:c.id, l:c.nome+(c.universidade ? " · "+c.universidade : "")}))], col.treinadorId||"")),
-    PL.map(([k,l]) => { const d = col.passos[k] = col.passos[k] || {s:"todo", data:""};
-      return el("div",{class:"drow pl"}, el("span",{}, l),
-        el("select",{"aria-label":l+" status",class:d.s==="done"?"s-verified":"",onchange:e=>{ d.s = e.target.value; e.target.className = d.s==="done"?"s-verified":""; }}, [["todo","To do"],["done","Done"],["na","Not needed"]].map(([v,t]) => el("option",{value:v,selected:d.s===v || null},t))),
-        el("input",{type:"date","aria-label":l+" date",value:d.data||"",style:"min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px",onchange:e=>{ d.data = e.target.value; }})); }));
+    refNome:val("p-refn"), refContacto:val("p-refc"), contacto:val("p-cont"), notas:val("p-notas"), docs});
   const drawE = () => eWrap.replaceChildren(eligBox(collect()));
   const body = el("div",{class:"fields"},
     el("datalist",{id:"dl-pnac"}, NACS.map(n => el("option",{value:n}))),
@@ -1345,7 +1329,6 @@ function openPlayer(j){
     field("Graduation year", N("p-gyear", p.gradYear, "e.g. 2026")),
     field("Grades (local scale)", T("p-gpa", p.gpa, {placeholder:"e.g. 15.2 / 20"})),
     field("GPA (US 4.0 scale)", N("p-gpaus", p.gpaUS, "e.g. 3.4")),
-    field("Intended major", T("p-curso", p.curso)),
     field("SAT / ACT", T("p-sat", p.satact, {placeholder:"If taken"})),
     field("College enrollment year", N("p-ano", p.anoEntrada, "e.g. "+(new Date().getFullYear()+1))),
     field("Semester", sel("p-sem",[{v:"Fall",l:"Fall"},{v:"Spring",l:"Spring"}],p.semestre||"Fall")),
@@ -1363,8 +1346,6 @@ function openPlayer(j){
     sec("Finances"),
     field("Scholarship needed", sel("p-bolsa",[{v:"",l:"—"},{v:"Full",l:"Full"},{v:"Partial",l:"Partial"},{v:"None",l:"Not needed"}],p.bolsa||"")),
     field("Family can cover (USD / year)", N("p-fam", p.familiaUSD, "e.g. 8000")),
-    sec("Placement", "After a coach commits: track every step until the player arrives"),
-    plBox,
     sec("Reference & contact"),
     field("Reference (coach)", T("p-refn", p.refNome)),
     field("Reference contact", T("p-refc", p.refContacto)),
@@ -1474,18 +1455,6 @@ function colProg(j){
   const n = dt ? diasAte(dt) : null;
   return {feitos, total:PL.length, prox: prox ? prox[1] : "", data:dt, cor: !prox ? "g" : n != null && n < 0 ? "r" : n == null || n <= 7 ? "a" : "g"};
 }
-function colBox(t){
-  const js = S.jog.filter(j => colDe(j) && colDe(j).treinadorId === t.id);
-  if (!js.length && etapaDe(t) !== "committed") return null;
-  return el("section",{class:"box",style:"gap:8px"},
-    el("h3",{},"Committed players"),
-    !js.length ? el("p",{class:"hint",style:"margin:0"},"Link the committed player: open the player's profile → Placement → choose this coach.") :
-    el("div",{}, js.map(j => { const g = colProg(j);
-      return el("button",{class:"lrow",type:"button",onclick:()=>openPlayer(j)},
-        lz(g.cor, g.prox || "All steps done"), el("span",{}, el("b",{}, j.nome), el("span",{class:"meta"}, g.prox ? "Next: "+g.prox+(g.data ? " · "+fmtD(g.data) : " · no date") : "All steps done")),
-        el("span",{class:"meta"}, g.feitos+"/"+g.total)); })));
-}
-
 /* ---------- coach traffic light ---------- */
 function luzCoach(t){
   const k = etapaDe(t);

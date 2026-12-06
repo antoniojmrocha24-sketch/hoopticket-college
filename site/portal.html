@@ -201,7 +201,7 @@ function page(){const j=S.jog.find(x=>x.id===S.open);if(!j){S.open=null;return s
    <div class="cols">
     <section class="box"><h2>Measurements</h2><dl class="dl">${row("Height",num(j.altura)?j.altura+" cm ("+feet(j.altura)+")":"")}${row("Wingspan",num(j.envergadura)?j.envergadura+" cm ("+feet(j.envergadura)+")":"")}${row("Weight",num(j.peso)?j.peso+" kg":"")}${row("Dominant hand",j.mao)}${row("Age",a)}</dl></section>
     <section class="box"><h2>Basketball</h2><dl class="dl">${row("Current team",j.clube)}${row("League",j.liga)}${row("National team",j.selecao)}${row("Second position",j.posicao2?L[j.posicao2]||j.posicao2:"")}</dl></section>
-    <section class="box"><h2>Academics</h2><dl class="dl">${row("High school",grad)}${row("Graduation year",j.gradYear)}${row("GPA (US 4.0)",j.gpaUS)}${row("English",j.engScore?(j.engTest||"Test")+" "+j.engScore:"")}${row("Intended major",j.curso)}${row("Enrollment",j.anoEntrada?(j.semestre||"Fall")+" "+j.anoEntrada:"")}</dl></section>
+    <section class="box"><h2>Academics</h2><dl class="dl">${row("High school",grad)}${row("Graduation year",j.gradYear)}${row("GPA (US 4.0)",j.gpaUS)}${row("English",j.engScore?(j.engTest||"Test")+" "+j.engScore:"")}${row("Enrollment",j.anoEntrada?(j.semestre||"Fall")+" "+j.anoEntrada:"")}</dl></section>
    </div>
    <section class="box"><h2>Video</h2>
     ${isYT(j.video)?`<a class="vid" href="${esc(j.video)}" target="_blank" rel="noopener"><span>▶ Season highlights</span><span style="font-family:Archivo;text-transform:none;font-size:13px;opacity:.8">YouTube ↗</span></a>`:'<div class="vid off">Season highlights · available on request</div>'}
