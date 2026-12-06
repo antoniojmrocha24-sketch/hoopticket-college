@@ -120,10 +120,13 @@ begin
   return query
     select jsonb_build_object('id', d.id) || (
       select coalesce(jsonb_object_agg(k, d.data->k), '{}'::jsonb)
-      from unnest(array['nome','foto','fotoPos','posicao','posicao2','genero','nacionalidade','nascimento','altura','envergadura','peso','mao',
-                        'clube','liga','selecao','pts','reb','ast','jogos','fgp','tpp','gradStatus','gradYear','gpaUS','engTest','engScore',
-                        'curso','anoEntrada','semestre','video']) k
+      from unnest(array['nome','foto','fotoPos','posicao','posicao2','genero','nacionalidade','nascimento','altura','envergadura','peso',
+                        'clube','liga','selecao','pts','reb','ast','jogos','fgp','tpp','ingles','inglesProva','engTest','engScore',
+                        'anoEntrada','semestre','video','videosExtra']) k
       where d.data ? k)
+      -- full game links never reach coaches: only how many there are (they come in the emailed PDF)
+      || jsonb_build_object('nFull', case when jsonb_typeof(d.data->'fullGames') = 'array' then jsonb_array_length(d.data->'fullGames')
+                                          when coalesce(d.data->>'videoFull','') <> '' then 1 else 0 end)
     from public.docs d
     where d.collection = 'jogadores' and coalesce(d.data->>'nome','') <> '' and coalesce(d.data->>'genero','M') = coalesce(g,'M');
 end $$;

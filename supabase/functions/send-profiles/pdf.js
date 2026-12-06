@@ -134,10 +134,11 @@ export async function buildProfilePdf(lib, fontkit, { player: j, coach, date, as
       page.drawRectangle({ x, y: Y(y + 8), width: colW, height: 0.6, color: C.line });
       y += 22; });
     return y + 14; };
-  const grad = { done: "Graduated", final: "In final year", not: "Not yet graduated" }[j.gradStatus] || "";
-  let yl = section(0, top, "Measurements", [["Height", num(j.altura) ? `${num(j.altura)} cm  (${feet(j.altura)})` : ""], ["Wingspan", num(j.envergadura) ? `${num(j.envergadura)} cm  (${feet(j.envergadura)})` : ""], ["Weight", num(j.peso) ? num(j.peso) + " kg" : ""], ["Dominant hand", j.mao]]);
+  const lbs = kg => num(kg) ? Math.round(num(kg) * 2.20462) + " lbs" : "";
+  let yl = section(0, top, "Measurements", [["Height", feet(j.altura)], ["Wingspan", feet(j.envergadura)], ["Weight", lbs(j.peso)]]);
   yl = section(0, yl, "Basketball", [["Current team", j.clube], ["League", j.liga], ["National team", j.selecao], ["Second position", j.posicao2 ? POS_EN[j.posicao2] || j.posicao2 : ""]]);
-  let yr = section(1, top, "Academics", [["High school", grad], ["Graduation year", j.gradYear], ["GPA (US 4.0)", j.gpaUS], ["English", j.engScore ? `${j.engTest || "Test"} ${j.engScore}` : ""], ["Enrollment", j.anoEntrada ? `${j.semestre || "Fall"} ${j.anoEntrada}` : ""]]);
+  const engT = j.inglesProva || (j.engScore ? `${j.engTest && j.engTest !== "none" ? j.engTest : "Test"} ${j.engScore}` : "");
+  let yr = section(1, top, "English & availability", [["English", j.ingles], ["Diplomas / tests", engT], ["Available", j.anoEntrada ? `${j.semestre || "Fall"} ${j.anoEntrada}` : ""]]);
 
   // Video: in the shorter column (the left one when the player has no other facts yet)
   const vc = (yl === top && yr === top) ? 0 : (yr <= yl ? 1 : 0); if (vc === 0) yr = yl;
@@ -145,13 +146,22 @@ export async function buildProfilePdf(lib, fontkit, { player: j, coach, date, as
   text("VIDEO", vx, yr, { font: OSW, size: 11, color: C.ink, track: 1.2 });
   page.drawRectangle({ x: vx, y: Y(yr + 7), width: colW, height: 1.2, color: C.ink });
   let vy = yr + 22;
-  if (isYT(j.video)) {
-    round(vx, vy, colW, 34, 8, C.ink);
-    page.drawSvgPath("M 0 0 L 9 5.5 L 0 11 Z", { x: vx + 16, y: Y(vy + 11.5), color: C.blue });
-    text("WATCH SEASON HIGHLIGHTS", vx + 34, vy + 21.5, { font: OSW, size: 10.5, color: C.white, track: 1 });
-    link(vx, vy, colW, 34, j.video); vy += 50;
-  } else { text("Season highlights available on request", vx, vy + 8, { font: ARC, size: 10, color: C.muted }); vy += 24; }
-  text("Full game footage is shared on our call.", vx, vy + 4, { font: ARC, size: 9.5, color: C.muted });
+  // Highlights (also on the Coach Portal) + full games (only here, in the PDF), as many buttons as fit above the call-out.
+  const hl = [j.video, ...(Array.isArray(j.videosExtra) ? j.videosExtra : [])].filter(isYT);
+  const fg = (Array.isArray(j.fullGames) ? j.fullGames : [j.videoFull]).filter(isYT);
+  const btns = [...hl.map((u, i) => [u, hl.length > 1 ? `HIGHLIGHTS ${i + 1}` : "WATCH SEASON HIGHLIGHTS", C.ink, C.blue, C.white]),
+                ...fg.map((u, i) => [u, fg.length > 1 ? `FULL GAME ${i + 1}` : "WATCH FULL GAME", C.soft, C.ink, C.ink])];
+  if (!hl.length) { text("Season highlights available on request", vx, vy + 8, { font: ARC, size: 10, color: C.muted }); vy += 24; }
+  // One button per row; when they do not all fit above the call-out, two per row with short labels.
+  const room = Math.max(0, Math.floor((H - 58 - 70 - 14 - vy + 8) / 36));
+  const two = btns.length > room, bw = two ? (colW - 8) / 2 : colW;
+  btns.slice(0, two ? room * 2 : room).forEach(([u, label, bg, tri, fgc], i) => {
+    const bx = vx + (two ? (i % 2) * (bw + 8) : 0), by = vy + (two ? Math.floor(i / 2) : i) * 36;
+    if (two) label = label.replace("WATCH SEASON ", "").replace("WATCH ", "");
+    round(bx, by, bw, 28, 7, bg);
+    page.drawSvgPath("M 0 0 L 8 5 L 0 10 Z", { x: bx + 12, y: Y(by + 9), color: tri });
+    text(fit(label, OSW, 10, bw - 36), bx + 27, by + 18.5, { font: OSW, size: 10, color: fgc, track: 1 });
+    link(bx, by, bw, 28, u); });
 
   // ── Call-out and footer ──────────────────────────────────────
   const FB = 58;

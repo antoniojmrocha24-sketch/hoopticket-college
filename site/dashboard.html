@@ -285,6 +285,7 @@ details.near summary{cursor:pointer;font:600 1rem var(--display);text-transform:
 .lz{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--panel)}
 .lz.x{background:#9aa0ae}.lz.g{background:#1f9d55}.lz.a{background:#e3a008}.lz.r{background:#d64541}
 .cd-lz{position:absolute;bottom:6px;right:6px;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px #000}
+.ll{display:grid;gap:8px}.ll-r{display:flex;gap:8px}.ll-r input{flex:1;min-width:0}.ll-add{justify-self:start}
 .elig{display:grid;gap:10px;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
 .elig-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .elig-h b{font:400 1.05rem var(--slab);text-transform:uppercase}
@@ -304,9 +305,10 @@ details.near summary{cursor:pointer;font:600 1rem var(--display);text-transform:
 .sheet{background:var(--panel);border-radius:16px;width:min(760px,100%);max-height:calc(100% - 32px);overflow:auto;padding:18px;display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .fields .full{grid-column:1/-1}
-label.f{display:grid;gap:5px;font:600 .78rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-label.f input,label.f select,label.f textarea{min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:400 16px var(--body);text-transform:none;letter-spacing:0;width:100%}
+label.f,div.f.grp{display:grid;gap:5px;font:600 .78rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+label.f input,label.f select,label.f textarea,div.f.grp input{min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:400 16px var(--body);text-transform:none;letter-spacing:0;width:100%}
 label.f textarea{min-height:80px;resize:vertical}
+label.f output{min-height:46px;display:flex;align-items:center;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;font:600 16px var(--body);color:var(--fg);text-transform:none;letter-spacing:0}
 .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.actions .r{display:flex;gap:8px;margin-left:auto}
 .confirm{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-weight:600}
 .confirm[hidden]{display:none}
@@ -369,9 +371,36 @@ const norm = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerC
 const ini = n => String(n||"?").split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 const idade = d => { if (!d) return null; const b = new Date(d), n = new Date(); if (isNaN(b)) return null; let a = n.getFullYear()-b.getFullYear(); if (n.getMonth()<b.getMonth() || (n.getMonth()===b.getMonth() && n.getDate()<b.getDate())) a--; return a; };
 const pes = cm => { const n = num(cm); if (!n) return ""; const i = Math.round(n/2.54); return Math.floor(i/12)+"’"+(i%12)+"”"; };
+/* US units on screen; data stays in cm / kg (old data and all filters keep working). */
+/* English: level (ingles) + optional diplomas / tests (inglesProva). Old engTest / engScore are shown as the test. */
+const ENG_LV = ["Native","Fluent","Advanced","Intermediate","Basic","None"];
+const engTxt = j => j.inglesProva || (j.engScore ? ((j.engTest && j.engTest !== "none" ? j.engTest : "Test")+" "+j.engScore) : "");
+const engLine = j => [j.ingles, engTxt(j)].filter(Boolean).join(" · ");
+const engOk = j => ["Native","Fluent","Advanced"].includes(j.ingles);
+const ftIn = cm => { const n = num(cm); if (!n) return ""; const i = Math.round(n/2.54); return Math.floor(i/12)+"'"+(i%12)+'"'; };
+const lbsOf = kg => num(kg) ? Math.round(num(kg)*2.20462) : null;
+const lbsTxt = kg => lbsOf(kg) != null ? lbsOf(kg)+" lbs" : "";
+/* "6'3", 6'3", 6-3, 6 3, 6ft 3in, 75 (inches) → cm; "" → null; anything else → NaN */
+const ftParse = v => { v = String(v ?? "").replace(/[’′]/g,"'").replace(/[”″]/g,'"').trim().toLowerCase(); if (!v) return null;
+  let m = v.match(/^(\d)\s*(?:'|ft|feet|-|\s)\s*(\d{1,2}(?:[.,]\d)?)?\s*(?:"|in|'')?$/); if (m) return Math.round((+m[1]*12 + (+String(m[2]||0).replace(",",".")))*2.54);
+  m = v.match(/^(\d{2,3}(?:[.,]\d)?)\s*(?:"|in)?$/); if (m) return Math.round(+m[1].replace(",",".")*2.54); return NaN; };
 const fmtD = d => { if (!d) return ""; const t = new Date(d+"T12:00:00"); return isNaN(t) ? d : t.toLocaleDateString("en-GB",{day:"2-digit",month:"short"}); };
 const EMAILRX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isYT = u => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||"");
+/* Video links: video = first highlight (shown everywhere), videosExtra = more highlights (Coach Portal + PDF),
+   fullGames = full game links (only in the coach PDF; the Coach Portal never gets them). Old videoFull is read as a full game. */
+const hlOf = j => [j.video, ...(Array.isArray(j.videosExtra) ? j.videosExtra : [])].filter(Boolean);
+const fgOf = j => Array.isArray(j.fullGames) ? j.fullGames.filter(Boolean) : (j.videoFull ? [j.videoFull] : []);
+function linkList(id, vals, addLbl){
+  const box = el("div",{class:"ll",id});
+  const ping = () => box.dispatchEvent(new Event("input",{bubbles:true}));
+  const row = v => { const r = el("div",{class:"ll-r"}, el("input",{type:"url",value:v||"",placeholder:"https://youtu.be/…",autocomplete:"off","aria-label":addLbl+" link"}),
+    el("button",{class:"btn sm",type:"button",title:"Remove this link","aria-label":"Remove this link",onclick:()=>{ r.remove(); if (!box.querySelector(".ll-r")) box.insertBefore(row(""), add); ping(); }},"×")); return r; };
+  const add = el("button",{class:"btn sm ll-add",type:"button",onclick:()=>{ const r = row(""); box.insertBefore(r, add); r.querySelector("input").focus(); }}, "+ Add "+addLbl.toLowerCase());
+  (vals.length ? vals : [""]).forEach(v => box.append(row(v))); box.append(add);
+  return box;
+}
+const linksOf = id => [...document.querySelectorAll("#"+id+" .ll-r input")].map(i => i.value.trim()).filter(Boolean);
 const safeUrl = u => /^https:\/\//i.test(u||"") || /^\/_blob\//.test(u||"") ? u : "";
 const jogName = id => (S.jog.find(j => j.id === id) || {}).nome || "Removed player";
 const enviadosDe = t => Array.isArray(t.enviados) ? t.enviados : [];
@@ -410,7 +439,6 @@ function avaliar(j, t, p){
   if (((j.genero||"M") === "F") !== ((t.genero||"M") === "F")) return null;
   if (p.esconderEnviados && enviadosDe(t).some(e => e.j === j.id)) return null;
   if (recusadosDe(t).some(x => x.j === j.id)) return null;
-  if (num(t.gpaMin) != null){ const g = num(j.gpaUS); if (g == null) falhas.push("no GPA (school min. "+t.gpaMin+")"); else if (g < num(t.gpaMin)) falhas.push("GPA "+g+" (school min. "+t.gpaMin+")"); }
   if (p.pool && (p.pool === "us") !== isUS(j)) falhas.push(isUS(j) ? "American player" : "not an American player");
   if (p.pos.length && !p.pos.includes(j.posicao)) falhas.push("position "+(j.posicao||"not set"));
   if (p.nac.length){ const nj = norm(j.nacionalidade); if (!nj || !p.nac.some(n => nj.split(/\s*[\/,]\s*/).includes(norm(n)) || nj === norm(n))) falhas.push(j.nacionalidade ? "nationality "+j.nacionalidade : "no nationality"); }
@@ -418,17 +446,21 @@ function avaliar(j, t, p){
     if (x == null) { falhas.push("no "+lbl); return; }
     if (a != null && x < a) falhas.push(lbl+" "+x+unid+" (min. "+a+")");
     if (b != null && x > b) falhas.push(lbl+" "+x+unid+" (max. "+b+")"); };
-  lim(j.altura, p.altMin, p.altMax, "height", " cm");
+  const limH = (v, min, max, lbl) => { const a = num(min), b = num(max); if (a == null && b == null) return; const x = num(v);
+    if (x == null) { falhas.push("no "+lbl); return; }
+    if (a != null && x < a) falhas.push(lbl+" "+pes(x)+" (min. "+pes(a)+")");
+    if (b != null && x > b) falhas.push(lbl+" "+pes(x)+" (max. "+pes(b)+")"); };
+  limH(j.altura, p.altMin, p.altMax, "height");
   lim(idade(j.nascimento), "", p.idadeMax, "age", " yrs");
   lim(j.pts, p.ptsMin, "", "points", "");
   lim(j.ast, p.astMin, "", "assists", "");
   lim(j.reb, p.rebMin, "", "rebounds", "");
   lim(j.jogos, p.jogosMin, "", "games", "");
-  lim(j.envergadura, p.envMin, "", "wingspan", " cm");
+  limH(j.envergadura, p.envMin, "", "wingspan");
   lim(j.fgp, p.fgpMin, "", "FG", "%");
   lim(j.tpp, p.tppMin, "", "3PT", "%");
   if (p.ano && String(j.anoEntrada||"") !== String(p.ano)) falhas.push(j.anoEntrada ? "enrolls "+j.anoEntrada : "no enrollment year");
-  if (p.engReq && !j.engScore) falhas.push("no English test score");
+  if (p.engReq && !engOk(j)) falhas.push(j.ingles ? "English "+j.ingles.toLowerCase() : "English level not set");
   if (p.eleg){ const e = elig(j).all; if ((p.eleg==="g" && e!=="g") || (p.eleg==="ga" && e==="r")) falhas.push(LZ_T[e].toLowerCase()); }
   return falhas;
 }
@@ -445,14 +477,14 @@ function resumoPed(p){
   if (p.pos.length) r.push(p.pos.join(" / "));
   if (p.nac.length) r.push(p.nac.join(", "));
   const a = num(p.altMin), b = num(p.altMax);
-  if (a != null || b != null) r.push(a != null && b != null ? a+"–"+b+" cm" : a != null ? a+"+ cm" : "≤ "+b+" cm");
-  if (num(p.envMin) != null) r.push("Wingspan "+p.envMin+"+");
+  if (a != null || b != null) r.push(a != null && b != null ? pes(a)+"–"+pes(b) : a != null ? pes(a)+"+" : "≤ "+pes(b));
+  if (num(p.envMin) != null) r.push("Wingspan "+pes(p.envMin)+"+");
   if (num(p.idadeMax) != null) r.push("≤ "+p.idadeMax+" yrs");
   [["ptsMin","PPG"],["astMin","APG"],["rebMin","RPG"],["jogosMin","GP"]].forEach(([k,l]) => { if (num(p[k]) != null) r.push(p[k]+"+ "+l); });
   if (num(p.fgpMin) != null) r.push(p.fgpMin+"%+ FG"); if (num(p.tppMin) != null) r.push(p.tppMin+"%+ 3PT");
   if (p.ano) r.push("Enrolls "+p.ano);
   if (p.eleg) r.push(p.eleg === "g" ? "Eligible only" : "Eligible or not checked");
-  if (p.engReq) r.push("English score");
+  if (p.engReq) r.push("Fluent English");
   return r;
 }
 const nCrit = p => p.pos.length + p.nac.length + ["pool","altMin","altMax","envMin","idadeMax","ptsMin","astMin","rebMin","jogosMin","fgpMin","tppMin","ano","eleg","engReq"].filter(k => p[k] !== "" && p[k] != null && p[k] !== false).length;
@@ -553,7 +585,7 @@ function signupsOv(){
     el("div",{}, L.map(x => el("button",{class:"lrow",type:"button",onclick:()=>openSignup(x)},
       el("span",{class:"pill "+(x.tipo === "coach" ? "p-info" : "p-acc")}, x.tipo === "coach" ? "Coach" : "Player"),
       el("span",{}, el("b",{}, x.nome || "—"), el("span",{class:"meta"}, (x.tipo === "coach"
-        ? [x.cargo, x.universidade, x.divisao] : [x.posicao, x.altura ? x.altura+" cm" : "", x.nacionalidade, idade(x.nascimento) != null ? idade(x.nascimento)+" yrs" : ""]).filter(Boolean).join(" · "))),
+        ? [x.cargo, x.universidade, x.divisao] : [x.posicao, x.altura ? pes(x.altura) : "", x.nacionalidade, idade(x.nascimento) != null ? idade(x.nascimento)+" yrs" : ""]).filter(Boolean).join(" · "))),
       el("span",{class:"meta"}, fmtD((x.criado||"").slice(0,10)))))),
     L.length ? el("span",{class:"pill p-bad"}, L.length+" new") : null);
 }
@@ -561,7 +593,7 @@ function openSignup(x){
   const coach = x.tipo === "coach";
   const linhas = coach
     ? [["Role",x.cargo],["College",x.universidade],["Division",x.divisao],["Team",x.genero === "F" ? "Women's" : "Men's"],["Email",x.email],["Phone",x.telefone]]
-    : [["Date of birth",x.nascimento ? fmtD(x.nascimento)+(idade(x.nascimento) != null ? " ("+idade(x.nascimento)+" yrs)" : "") : ""],["Position",x.posicao],["Height",x.altura ? x.altura+" cm" : ""],
+    : [["Date of birth",x.nascimento ? fmtD(x.nascimento)+(idade(x.nascimento) != null ? " ("+idade(x.nascimento)+" yrs)" : "") : ""],["Position",x.posicao],["Height",x.altura ? pes(x.altura) : ""],
        ["Team",x.genero === "F" ? "Women's" : "Men's"],["Nationality",x.nacionalidade],["Current club",x.clube],["Highlights",x.video],["Email",x.email],["Phone",x.telefone],["Parent / guardian email",x.emailPais]];
   const marcar = (estado, extra) => S.db.doc("inscricoes/"+x.id).update({estado, decididoEm:now(), decididoPor:S.uid||"", ...(extra||{})});
   const add = async (acesso) => {
@@ -812,22 +844,23 @@ function quickPlayer(){
     el("div",{class:"sec"},"Position"), el("div",{class:"full"}, posB),
     field("Nationality", el("input",{id:"qp-nac",list:"dl-qnac",autocomplete:"off"})),
     field("Date of birth", el("input",{id:"qp-nasc",type:"date"})),
-    field("Height (cm)", N("qp-alt","e.g. 195")),
+    field("Height (ft\u2019in)", el("input",{id:"qp-alt",type:"text",autocomplete:"off",placeholder:"e.g. 6'5\""})),
     field("Gender", sel("qp-gen",[{v:"M",l:"Male"},{v:"F",l:"Female"}],"M")),
     field("Current team", el("input",{id:"qp-clube",autocomplete:"off"})),
     field("League / country", el("input",{id:"qp-liga",autocomplete:"off",placeholder:"e.g. Espoirs U21 – France"})),
     el("div",{class:"sec"},"This season", el("small",{},"Per game")),
     field("Points", N("qp-pts","0.0")), field("Assists", N("qp-ast","0.0")), field("Rebounds", N("qp-reb","0.0")),
     field("College start", sel("qp-ano",[{v:"",l:"Not sure"},...[y,y+1,y+2].map(a => ({v:String(a),l:"Fall "+a}))],"")),
-    el("div",{class:"sec"},"Videos", el("small",{},"YouTube links. Both are needed before sending to a coach.")),
+    el("div",{class:"sec"},"Videos", el("small",{},"YouTube link, needed before sending to a coach. More highlights and full games go in the full profile.")),
     field("Season highlights", el("input",{id:"qp-video",type:"url",placeholder:"https://youtu.be/…"}), "full"),
-    el("p",{class:"hint full",style:"margin:0"},"Academics and English test go in the full profile. Open the player any time to add them.")),
+    el("p",{class:"hint full",style:"margin:0"},"English level and the rest go in the full profile. Open the player any time to add them.")),
   async () => {
     const nome = val("qp-nome"); if (!nome){ toast("Add the player name"); return; }
     if (!posV){ toast("Choose the position"); return; }
     const v1 = val("qp-video");
-    if ((v1 && !isYT(v1)) || (v2 && !isYT(v2))){ toast("Video links must be YouTube links (youtube.com or youtu.be)"); return; }
-    const d = {nome, foto:ph.u, fotoOriginal:ph.orig, fotoCrop:ph.crop, posicao:posV, genero:val("qp-gen"), nacionalidade:val("qp-nac"), nascimento:val("qp-nasc"), altura:numVal("qp-alt"),
+    if (Number.isNaN(ftParse(val("qp-alt")))){ toast("Write the height like 6'5\" (feet and inches)"); return; }
+    if (v1 && !isYT(v1)){ toast("Video links must be YouTube links (youtube.com or youtu.be)"); return; }
+    const d = {nome, foto:ph.u, fotoOriginal:ph.orig, fotoCrop:ph.crop, posicao:posV, genero:val("qp-gen"), nacionalidade:val("qp-nac"), nascimento:val("qp-nasc"), altura:ftParse(val("qp-alt")),
       clube:val("qp-clube"), liga:val("qp-liga"), pts:numVal("qp-pts"), ast:numVal("qp-ast"), reb:numVal("qp-reb"), anoEntrada:val("qp-ano"), semestre:"Fall",
       video:v1, atualizado:now(), criado:now(), atualizadoPor:S.uid||"", criadoPor:S.uid||""};
     const ref = S.db.collection("jogadores").doc();
@@ -927,11 +960,11 @@ function viewJog(){
       el("section",{class:"cd-sec"}, el("h3",{class:"cd-gh"}, p ? el("span",{class:"cd-ghp"},p) : null, l, el("small",{}, js.length+(js.length===1?" player":" players"))),
         el("div",{class:"cd-grid"}, js.map(j => el("button",{class:"cd-card",type:"button",onclick:()=>openPlayer(j)},
           el("div",{style:"position:relative"}, foto(j,"cd-img"), j.posicao ? el("span",{class:"cd-pos"},j.posicao) : null, nEnv(j) ? el("span",{class:"cd-tag"},"Sent "+nEnv(j)+"×") : null, el("span",{class:"cd-lz lz "+elig(j).all,title:LZ_T[elig(j).all]})),
-          el("div",{class:"cd-name"}, j.nome), el("div",{class:"cd-sub"}, [j.nacionalidade, j.altura ? j.altura+" cm" : ""].filter(Boolean).join(" · ") || "—"))))))) :
+          el("div",{class:"cd-name"}, j.nome), el("div",{class:"cd-sub"}, [j.nacionalidade, j.altura ? pes(j.altura) : ""].filter(Boolean).join(" · ") || "—"))))))) :
     el("div",{class:"tablewrap"}, el("table",{},
       el("thead",{}, el("tr",{}, ["Elig.","Player","Pos.","Nationality","Height","Age","Enrolls","Team"].map(h => el("th",{},h)), ["GP","PPG","APG","RPG"].map(h => el("th",{class:"num"},h)))),
       el("tbody",{}, list.map(j => el("tr",{tabindex:"0",onclick:()=>openPlayer(j),onkeydown:e=>{ if (e.key==="Enter") openPlayer(j); }},
-        el("td",{}, lz(elig(j).all)), el("td",{}, el("b",{}, j.nome)), el("td",{}, j.posicao||"—"), el("td",{}, j.nacionalidade||"—"), el("td",{}, j.altura ? j.altura+" cm" : "—"), el("td",{}, idade(j.nascimento) ?? "—"),
+        el("td",{}, lz(elig(j).all)), el("td",{}, el("b",{}, j.nome)), el("td",{}, j.posicao||"—"), el("td",{}, j.nacionalidade||"—"), el("td",{}, j.altura ? pes(j.altura) : "—"), el("td",{}, idade(j.nascimento) ?? "—"),
         el("td",{}, j.anoEntrada||"—"), el("td",{}, j.clube||"—"), el("td",{class:"num"}, num(j.jogos) ?? "—"), ["pts","ast","reb"].map(k => el("td",{class:"num"}, f1(j[k]))))))));
   return el("section",{style:"display:grid;gap:12px"},
     el("div",{class:"sechead"}, el("div",{}, el("h2",{},"Players"), el("p",{class:"hint"},"Your college prospects. Tap a player to view or edit the profile.")),
@@ -1080,11 +1113,13 @@ function coachPanel(t, nav){
   const envChk = el("button",{class:"chip",type:"button","aria-pressed":String(!!p.esconderEnviados),onclick:()=>{ envChk.setAttribute("aria-pressed",String(!p.esconderEnviados)); set("esconderEnviados", !p.esconderEnviados); }},"Hide players already sent");
   const elegSel = el("select",{class:"inp","aria-label":"Eligibility",style:"width:100%",onchange:e=>set("eleg", e.target.value)},
     [["","Any"],["ga","Eligible or not checked"],["g","Eligible only"]].map(([v,l]) => el("option",{value:v,selected:(p.eleg||"")===v || null},l)));
-  const engChk = el("button",{class:"chip",type:"button","aria-pressed":String(!!p.engReq),onclick:()=>{ engChk.setAttribute("aria-pressed",String(!p.engReq)); set("engReq", !p.engReq); }},"Must have a test score");
+  const engChk = el("button",{class:"chip",type:"button","aria-pressed":String(!!p.engReq),onclick:()=>{ engChk.setAttribute("aria-pressed",String(!p.engReq)); set("engReq", !p.engReq); }},"Fluent English (native / fluent / advanced)");
   const limpar = () => { Object.assign(p, PED0()); guardarNeeds(t, needs, true); render(); };
   draw();
   const fld = (l, c, w) => el("div",{class:"fld"+(w?" wide":"")}, el("span",{},l), c);
-  const mm = (a, b, pa, pb) => el("div",{class:"minmax"}, nInp(a,pa), el("span",{class:"meta"},"to"), nInp(b,pb));
+  const hInp = (k, ph) => el("input",{class:"inp",type:"text","aria-label":ph,placeholder:ph,value:ftIn(p[k]),style:"width:100%",
+    oninput:e=>{ const c = ftParse(e.target.value); e.target.setAttribute("aria-invalid", String(Number.isNaN(c))); set(k, c == null || Number.isNaN(c) ? "" : c); }});
+  const mm = (a, b, pa, pb) => el("div",{class:"minmax"}, hInp(a,pa), el("span",{class:"meta"},"to"), hInp(b,pb));
   const contactos = [t.email, t.telefone].filter(Boolean).join(" · ");
   const tab = S.tTab === "needs" ? "needs" : "pipe";
   const dono = S.isMgr && S.canWrite ? el("label",{class:"meta",style:"display:flex;gap:6px;align-items:center"}, "Owner",
@@ -1113,14 +1148,14 @@ function coachPanel(t, nav){
         fld("Player pool", el("select",{class:"inp","aria-label":"Player pool",style:"width:100%",onchange:e=>set("pool", e.target.value)}, [["","Any"],["us","American players"],["eu","European / international"]].map(([v,l]) => el("option",{value:v,selected:(p.pool||"")===v || null},l)))),
         fld("Positions", posChips),
         fld("Nationalities", el("div",{style:"display:grid;gap:6px"}, nacIn, nacTags)),
-        fld("Height (cm)", mm("altMin","altMax","min. e.g. 189","max.")),
+        fld("Height (ft\u2019in)", mm("altMin","altMax","min. e.g. 6'2\"","max.")),
         fld("Max age", nInp("idadeMax","e.g. 21")),
         fld("Points per game (min.)", nInp("ptsMin","e.g. 15")),
         fld("Assists per game (min.)", nInp("astMin","e.g. 4")),
         fld("Rebounds per game (min.)", nInp("rebMin","e.g. 6")),
         fld("Games played (min.)", nInp("jogosMin","e.g. 10")),
         fld("Enrollment year", anoSel),
-        fld("Wingspan (cm, min.)", nInp("envMin","e.g. 200")),
+        fld("Wingspan (min.)", hInp("envMin","e.g. 6'7\"")),
         fld("FG % (min.)", nInp("fgpMin","e.g. 45")),
         fld("3PT % (min.)", nInp("tppMin","e.g. 35")),
         fld("Eligibility", elegSel),
@@ -1135,7 +1170,7 @@ function mcard(t, j, falha){
     foto(j,"ph"),
     el("button",{class:"nm",type:"button",onclick:()=>openPlayer(j)},
       el("b",{style:"display:flex;align-items:center;gap:8px"}, lz(elig(j).all), (j.posicao ? j.posicao+" · " : "")+j.nome),
-      el("span",{class:"st"}, it(j.nacionalidade,""), it(j.altura ? j.altura+" cm" : "", pes(j.altura)), it(j.envergadura ? j.envergadura+" cm" : "", "wingspan"), it(j.engScore ? (j.engTest||"")+" "+j.engScore : "", "English"), it(idade(j.nascimento), "yrs"), it(f1(j.pts),"ppg"), it(f1(j.ast),"apg"), it(f1(j.reb),"rpg"), it(j.anoEntrada,"enrolls")),
+      el("span",{class:"st"}, it(j.nacionalidade,""), it(j.altura ? pes(j.altura) : "", "height"), it(j.envergadura ? pes(j.envergadura) : "", "wingspan"), it(j.ingles || "", "English"), it(idade(j.nascimento), "yrs"), it(f1(j.pts),"ppg"), it(f1(j.ast),"apg"), it(f1(j.reb),"rpg"), it(j.anoEntrada,"enrolls")),
       falha ? el("span",{class:"miss"}, "Misses: "+falha) : env ? el("span",{class:"meta"}, "Sent on "+fmtD(env.d)) : null),
     el("div",{class:"act"},
       el("button",{class:"btn sm",type:"button",onclick:()=>partilhar([j], t)},"Profile"),
@@ -1151,19 +1186,16 @@ function perfilTexto(j){
   if (j.posicao) L.push("Position: "+(POS_EN[j.posicao]||j.posicao));
   if (j.nacionalidade) L.push("Nationality: "+j.nacionalidade);
   if (j.nascimento){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(j.nascimento); if (m) L.push("DOB: "+m[3]+"/"+m[2]+"/"+m[1]); }
-  if (num(j.altura)) L.push("Height: "+j.altura+" cm ("+pes(j.altura)+")");
-  if (num(j.envergadura)) L.push("Wingspan: "+j.envergadura+" cm ("+pes(j.envergadura)+")");
-  if (num(j.peso)) L.push("Weight: "+j.peso+" kg");
+  if (num(j.altura)) L.push("Height: "+pes(j.altura));
+  if (num(j.envergadura)) L.push("Wingspan: "+pes(j.envergadura));
+  if (num(j.peso)) L.push("Weight: "+lbsTxt(j.peso));
   if (j.anoEntrada) L.push("Available: "+(j.semestre||"Fall")+" "+j.anoEntrada);
-  if (j.gradStatus) L.push("High school: "+({done:"Graduated",final:"Final year",not:"Not yet graduated"}[j.gradStatus]||"")+(j.gradYear ? " ("+j.gradYear+")" : "")+(j.gpaUS ? " · GPA "+j.gpaUS+" (US scale)" : j.gpa ? " · Grades "+j.gpa : ""));
-  if (j.engScore) L.push("English: "+(j.engTest||"Test")+" "+j.engScore);
-  if (j.proPaid === "no") L.push("Amateur status: never paid beyond expenses");
+  if (engLine(j)) L.push("English: "+engLine(j));
   if (j.clube) L.push("Current team: "+j.clube+(j.liga ? " ("+j.liga+")" : ""));
   if (num(j.pts) != null) L.push("Stats: "+[f1(j.pts)+" PPG", num(j.ast)!=null ? f1(j.ast)+" APG" : "", num(j.reb)!=null ? f1(j.reb)+" RPG" : ""].filter(Boolean).join(" · ").replace(/,/g,"."));
   if (num(j.fgp) != null || num(j.tpp) != null) L.push("Shooting: "+[num(j.fgp)!=null ? j.fgp+"% FG" : "", num(j.tpp)!=null ? j.tpp+"% 3PT" : ""].filter(Boolean).join(" · "));
   if (j.selecao) L.push("National team: "+j.selecao);
-  if (safeUrl(j.video)) L.push("Highlights: "+j.video);
-  if (j.refNome) L.push("Reference: "+j.refNome+(j.refContacto ? " ("+j.refContacto+")" : ""));
+  hlOf(j).filter(safeUrl).forEach((u, i, a) => L.push((a.length > 1 ? "Highlights "+(i+1)+": " : "Highlights: ")+u));
   return L.join("\n");
 }
 function copiarVarios(t, js){ partilhar(js, t); }
@@ -1221,6 +1253,7 @@ function partilhar(js, t, texto){
 function modal(inner){ const s = el("div",{class:"scrim",onclick:e=>{ if (e.target===s) closeModal(); }}, inner); $("#modal").replaceChildren(s); document.body.style.overflow = "hidden"; }
 function closeModal(){ $("#modal").replaceChildren(); document.body.style.overflow = ""; }
 const field = (l, i, c) => el("label",{class:"f"+(c?" "+c:"")}, l, i);
+const grp = (l, i) => el("div",{class:"f grp full",role:"group","aria-label":l.split(" ·")[0]}, el("span",{}, l), i);
 const CARGOS = ["Head Coach","Assistant Coach"];
 const cargoOpts = v => [{v:"",l:"—"}, ...CARGOS.map(x => ({v:x,l:x})), ...(v && !CARGOS.includes(v) ? [{v,l:v}] : [])];
 const cargoCurto = c => c === "Head Coach" ? "Head" : c === "Assistant Coach" ? "Assistant" : (c || "");
@@ -1247,16 +1280,17 @@ function openPlayer(j){
   const N = (id, v, ph) => T(id, v, {type:"text", inputmode:"decimal", placeholder:ph||""});
   const sec = (t, sub) => el("div",{class:"sec"}, t, sub ? el("small",{}, sub) : null);
   const eWrap = el("div",{class:"full"});
+  // unchanged text keeps the exact stored cm / kg; a new value is converted from ft'in / lbs
+  const keepH = (id, old) => { const v = val(id); if (v === ftIn(old)) return old ?? null; const c = ftParse(v); return Number.isNaN(c) ? old ?? null : c; };
+  const keepW = (id, old) => { const v = val(id).replace(",","."); if (v === String(lbsOf(old) ?? "")) return old ?? null; return v === "" || isNaN(+v) ? null : Math.round(+v/2.20462*10)/10; };
   const collect = () => ({...strip(p), nome:val("p-nome"), foto:ph.u, fotoOriginal:ph.orig, fotoCrop:ph.crop, posicao:val("p-pos"), posicao2:val("p-pos2"), genero:val("p-gen"), nacionalidade:val("p-nac"), nascimento:val("p-nasc"),
-    altura:numVal("p-alt"), envergadura:numVal("p-env"), peso:numVal("p-peso"), mao:val("p-mao"),
+    altura:keepH("p-alt", p.altura), envergadura:keepH("p-env", p.envergadura), peso:keepW("p-peso", p.peso),
     clube:val("p-clube"), liga:val("p-liga"), jogos:numVal("p-jogos"), pts:numVal("p-pts"), ast:numVal("p-ast"), reb:numVal("p-reb"), fgp:numVal("p-fgp"), tpp:numVal("p-tpp"),
-    video:val("p-video"), selecao:val("p-sel"), lesoes:val("p-les"),
-    gradStatus:val("p-grad"), gradYear:val("p-gyear"), gpa:val("p-gpa"), gpaUS:numVal("p-gpaus"), anoEntrada:val("p-ano"), semestre:val("p-sem"), ncaaId:val("p-ncaa"), satact:val("p-sat"),
-    engTest:val("p-engt"), engScore:val("p-engs"), engDate:val("p-engd"),
-    contratoClube:val("p-contr"), contratoAte:val("p-contrate"), buyout:val("p-buy"), proPaid:val("p-paid"), proDetalhes:val("p-paidd"),
+    ...(() => { const hl = linksOf("p-hl"); return {video:hl[0]||"", videosExtra:hl.slice(1), fullGames:linksOf("p-fg"), videoFull:undefined}; })(), selecao:val("p-sel"), lesoes:p.lesoes && !p.notas ? undefined : p.lesoes,
+    anoEntrada:val("p-ano"), semestre:val("p-sem"), ingles:val("p-ing"), inglesProva:val("p-ingp"),
     elegivel:val("p-eleg"), ajudaFin:val("p-fin"),
     refNome:val("p-refn"), refContacto:val("p-refc"), contacto:val("p-cont"), notas:val("p-notas")});
-  const drawE = () => eWrap.replaceChildren(eligBox(collect()));
+  const drawE = () => { eWrap.replaceChildren(eligBox(collect())); const a = idade(val("p-nasc")), o = document.getElementById("p-idade"); if (o) o.textContent = a != null ? a+" years" : "Add the date of birth"; };
   const body = el("div",{class:"fields"},
     el("datalist",{id:"dl-pnac"}, NACS.map(n => el("option",{value:n}))),
     eWrap,
@@ -1270,10 +1304,10 @@ function openPlayer(j){
     field("Gender", sel("p-gen",[{v:"M",l:"Male"},{v:"F",l:"Female"}],p.genero||"M")),
     field("Nationality", T("p-nac", p.nacionalidade, {list:"dl-pnac"})),
     field("Date of birth", T("p-nasc", p.nascimento, {type:"date"})),
-    field("Dominant hand", sel("p-mao",[{v:"",l:"—"},{v:"Right",l:"Right"},{v:"Left",l:"Left"}],p.mao||"")),
-    field("Height (cm)", N("p-alt", p.altura)),
-    field("Wingspan (cm)", N("p-env", p.envergadura)),
-    field("Weight (kg)", N("p-peso", p.peso)),
+    field("Age", el("output",{id:"p-idade",class:"inp-ro","aria-live":"polite"}, idade(p.nascimento) != null ? idade(p.nascimento)+" years" : "Add the date of birth")),
+    field("Height (ft\u2019in)", T("p-alt", ftIn(p.altura), {placeholder:"e.g. 6'3\""})),
+    field("Wingspan (ft\u2019in)", T("p-env", ftIn(p.envergadura), {placeholder:"e.g. 6'7\""})),
+    field("Weight (lbs)", N("p-peso", lbsOf(p.peso), "e.g. 185")),
     sec("Basketball", "Stats per game, current season"),
     field("Current team", T("p-clube", p.clube)),
     field("League / country", T("p-liga", p.liga, {placeholder:"e.g. Espoirs U21 – France"})),
@@ -1283,33 +1317,20 @@ function openPlayer(j){
     field("Rebounds", N("p-reb", p.reb, "0.0")),
     field("FG %", N("p-fgp", p.fgp, "e.g. 47")),
     field("3PT %", N("p-tpp", p.tpp, "e.g. 36")),
-    field("Season highlights (YouTube link)", T("p-video", p.video, {type:"url",placeholder:"https://youtu.be/…"}), "full"),
+    grp("Highlights · YouTube links, coaches see them in the portal and the PDF", linkList("p-hl", hlOf(p), "Highlight")),
+    grp("Full games · YouTube links, only in the PDF (never in the Coach Portal)", linkList("p-fg", fgOf(p), "Full game")),
     field("National team", T("p-sel", p.selecao, {placeholder:"e.g. France U18 (2025)"})),
-    field("Injuries", T("p-les", p.lesoes, {placeholder:"None, or what and when"})),
-    sec("Academics"),
-    field("High school", sel("p-grad",[{v:"",l:"—"},{v:"done",l:"Graduated"},{v:"final",l:"In final year"},{v:"not",l:"Not yet"}],p.gradStatus||"")),
-    field("Graduation year", N("p-gyear", p.gradYear, "e.g. 2026")),
-    field("Grades (local scale)", T("p-gpa", p.gpa, {placeholder:"e.g. 15.2 / 20"})),
-    field("GPA (US 4.0 scale)", N("p-gpaus", p.gpaUS, "e.g. 3.4")),
-    field("SAT / ACT", T("p-sat", p.satact, {placeholder:"If taken"})),
-    field("College enrollment year", N("p-ano", p.anoEntrada, "e.g. "+(new Date().getFullYear()+1))),
+    sec("Availability"),
+    field("College start year", N("p-ano", p.anoEntrada, "e.g. "+(new Date().getFullYear()+1))),
     field("Semester", sel("p-sem",[{v:"Fall",l:"Fall"},{v:"Spring",l:"Spring"}],p.semestre||"Fall")),
-    field("NCAA ID", T("p-ncaa", p.ncaaId), "full"),
     sec("English"),
-    field("Test", sel("p-engt",[{v:"none",l:"None yet"},{v:"TOEFL iBT",l:"TOEFL iBT"},{v:"IELTS",l:"IELTS"},{v:"Duolingo",l:"Duolingo"},{v:"Other",l:"Other"}],p.engTest||"none")),
-    field("Score", T("p-engs", p.engScore, {placeholder:"e.g. 95"})),
-    field("Test date", T("p-engd", p.engDate, {type:"date"}), "full"),
-    sec("Club & amateurism"),
-    field("Club contract", sel("p-contr",[{v:"",l:"—"},{v:"none",l:"No contract"},{v:"active",l:"Active contract"},{v:"released",l:"Released"}],p.contratoClube||"")),
-    field("Contract until", T("p-contrate", p.contratoAte, {type:"date"})),
-    field("Buyout", T("p-buy", p.buyout, {placeholder:"e.g. €20,000 or none"})),
-    field("Ever paid by a club beyond expenses?", sel("p-paid",[{v:"",l:"Not confirmed"},{v:"no",l:"No"},{v:"yes",l:"Yes"}],p.proPaid||"")),
-    field("Payment details", el("textarea",{id:"p-paidd",placeholder:"Salaries, bonuses, housing, car… per season"},p.proDetalhes||""), "full"),
-    sec("Reference & contact"),
+    field("Fluent?", sel("p-ing",[{v:"",l:"—"},...ENG_LV.map(x => ({v:x,l:x === "Native" ? "Native speaker" : x === "None" ? "No English" : x}))],p.ingles||"")),
+    field("Diplomas or tests (optional)", T("p-ingp", engTxt(p), {placeholder:"e.g. Cambridge C1, TOEFL 95, Duolingo 120"})),
+    sec("Reference & contact", "Staff only: never shown to coaches"),
     field("Reference (coach)", T("p-refn", p.refNome)),
     field("Reference contact", T("p-refc", p.refContacto)),
     field("Player contact", T("p-cont", p.contacto), "full"),
-    field("Notes", el("textarea",{id:"p-notas"},p.notas||""), "full"),
+    field("Additional comments", el("textarea",{id:"p-notas",placeholder:"Anything else about the player (staff only)"}, p.notas || (p.lesoes ? "Injuries: "+p.lesoes : "")), "full"),
     j ? el("div",{class:"full chips",style:"margin-top:8px"}, el("button",{class:"btn",type:"button",onclick:()=>partilhar([j])},"View profile text"),
       S.trein.filter(t => enviadosDe(t).some(e => e.j === j.id)).map(t => el("span",{class:"pill p-acc"},"Sent to "+t.nome))) : null);
   body.addEventListener("input", () => drawE()); body.addEventListener("change", () => drawE());
@@ -1317,7 +1338,8 @@ function openPlayer(j){
   async () => {
     const d = {...collect(), atualizado:now(), criado:p.criado||now()};
     if (!d.nome) return;
-    if (d.video && !isYT(d.video)){ toast("Video links must be YouTube links (youtube.com or youtu.be)"); return; }
+    if (["p-alt","p-env"].some(id => Number.isNaN(ftParse(val(id))))){ toast("Write heights like 6'3\" (feet and inches)"); return; }
+    if ([...hlOf(d), ...fgOf(d)].some(u => !isYT(u))){ toast("Video links must be YouTube links (youtube.com or youtu.be)"); return; }
     const ref = p.id ? S.db.collection("jogadores").doc(p.id) : S.db.collection("jogadores").doc();
     d.atualizadoPor = S.uid || ""; if (!p.id) d.criadoPor = S.uid || "";
     await write(() => ref.set(d), j ? "Player saved" : "Player added");
@@ -1387,10 +1409,10 @@ async function autoLog(key, titulo, tipo, extra){
     }
   } catch(e){}
 }
-const LBL = {nome:"name",foto:"photo",fotoOriginal:"photo",fotoCrop:"photo crop",posicao:"position",posicao2:"second position",nacionalidade:"nationality",nascimento:"date of birth",altura:"height",envergadura:"wingspan",peso:"weight",mao:"hand",
-  clube:"team",liga:"league",jogos:"games",pts:"points",ast:"assists",reb:"rebounds",fgp:"FG%",tpp:"3PT%",video:"season highlights link",selecao:"national team",lesoes:"injuries",
-  gradStatus:"high school status",gradYear:"graduation year",gpa:"grades",gpaUS:"GPA",curso:"major",satact:"SAT/ACT",anoEntrada:"enrollment year",ncaaId:"NCAA ID",engTest:"English test",engScore:"English score",
-  contratoClube:"club contract",buyout:"buyout",proPaid:"amateurism answer",elegivel:"eligible",ajudaFin:"financial help",refNome:"reference",refContacto:"reference contact",contacto:"contact",notas:"notes"};
+const LBL = {nome:"name",foto:"photo",fotoOriginal:"photo",fotoCrop:"photo crop",posicao:"position",posicao2:"second position",nacionalidade:"nationality",nascimento:"date of birth",altura:"height",envergadura:"wingspan",peso:"weight",
+  clube:"team",liga:"league",jogos:"games",pts:"points",ast:"assists",reb:"rebounds",fgp:"FG%",tpp:"3PT%",video:"season highlights link",videosExtra:"more highlights links",fullGames:"full game links",selecao:"national team",
+  anoEntrada:"enrollment year",ingles:"English level",inglesProva:"English diplomas / tests",
+  elegivel:"eligible",ajudaFin:"financial help",refNome:"reference",refContacto:"reference contact",contacto:"contact",notas:"additional comments"};
 function diffJog(p, d){
   const ch = Object.keys(LBL).filter(k => String(p[k] ?? "") !== String(d[k] ?? "")).map(k => LBL[k]);
   if (JSON.stringify((p.colocacao||{}).passos||{}) !== JSON.stringify((d.colocacao||{}).passos||{}) || ((p.colocacao||{}).treinadorId||"") !== ((d.colocacao||{}).treinadorId||"")) ch.push("placement checklist");

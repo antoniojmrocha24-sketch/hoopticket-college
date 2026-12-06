@@ -12,7 +12,12 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
   - Tabs: Overview (fits one screen), Players, Coaches, Team (admin only).
   - Coaches: a sortable table (filters All/Mine/No owner/Late/Never contacted/Portal request, 50 per page; interns default to Mine) and a side panel per coach with tabs "Pipeline & contacts" and "Needs" (‹ › / ↑ ↓ move between coaches, Esc closes; full screen on phones).
     Several "needs" per coach, each with criteria that filter players live; pipeline stages; contact log with mandatory next step + date; standard step timings (definicoes/prazos).
-  - Players: full profile, eligibility set by hand (`elegivel` yes | no | empty = not checked → green / red / amber light, used by the cards and the needs filter) + `ajudaFin` (needs financial help yes | no), one YouTube link (season highlights). Removed: Intended major, Placement, the document checklist, the full game link and the Finances section; old `curso`, `colocacao`, `docs`, `videoFull`, `bolsa`, `familiaUSD` values stay in the data but are not shown.
+  - Players: eligibility set by hand (`elegivel` yes | no | empty = not checked → green / red / amber light, used by the cards and the needs filter) + `ajudaFin` (needs financial help yes | no); age shown from the date of birth.
+    Measurements are typed and shown in US units (ft'in, lbs) but stored in cm / kg (`altura`, `envergadura`, `peso`), so filters and old data keep working.
+    Videos: `video` = first highlight, `videosExtra` = more highlights (Coach Portal + PDF), `fullGames` = full game links (only in the emailed PDF; `portal_players` sends coaches just `nFull`, the count). Old `videoFull` is read as a full game.
+    English: `ingles` level (Native … None) + `inglesProva` diplomas / tests (old `engTest`/`engScore` shown as the test). Availability = `anoEntrada` + `semestre`.
+    Reference & contact and Additional comments (`notas`) are staff only.
+    Removed from the profile (old values stay in the data, not shown): Intended major, Placement, documents checklist, finances, dominant hand, injuries (shown inside Additional comments when that is empty), academics (GPA, high school, NCAA ID, SAT), club contract & amateurism.
   - Final OK (admin only) → António makes the coach PDF + Gmail draft; interns send and log.
   - Team (fits one screen): person cards (Everyone, admin, full view, interns A–Z; click to filter) + tabs Review / Steps / Late / Deadlines met / Settings (Access, Step timings, Coach owners).
 - `site/portal.html` – Coach Portal: coaches browse players, mark "I'm interested", request a PDF; requests show up in the dashboard (Portal requests).
