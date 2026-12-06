@@ -586,21 +586,40 @@ function recursosOv(){
     el("div",{}, REC_T.filter(t => it.some(x => x.tipo === t)).map(t => el("div",{},
       el("div",{class:"meta",style:"font:600 .72rem var(--body);text-transform:uppercase;letter-spacing:.06em;margin:8px 0 2px"}, t === "Other" ? "Other" : t+(t === "Hoopticket agreement" ? "" : "s")),
       it.filter(x => x.tipo === t).map(x => el("div",{class:"lrow",style:"cursor:default"},
-        el("a",{href:safeUrl(x.url) || "#",target:"_blank",rel:"noopener",style:"color:inherit;text-decoration:none;min-width:0;grid-column:1 / 3"}, el("b",{}, x.titulo), el("span",{class:"meta",style:"display:block"}, (x.nota ? x.nota+" · " : "")+"Open ↗")),
-        S.isOwner ? el("button",{class:"btn sm",type:"button","aria-label":"Remove "+x.titulo,title:"Remove",onclick:()=>{ if (confirm("Remove “"+x.titulo+"” from the list? The file itself is not deleted.")) salvar((S.recursos||[]).filter(y => y.id !== x.id)); }},"×") : el("span",{})))))),
+        x.ficheiro ? el("a",{href:"#",style:"color:inherit;text-decoration:none;min-width:0;grid-column:1 / 3",onclick:e=>{ e.preventDefault(); abrirDoc(x); }}, el("b",{}, x.titulo), el("span",{class:"meta",style:"display:block"}, (x.nota ? x.nota+" · " : "")+(x.nomeFicheiro ? x.nomeFicheiro+" · " : "")+"Open ↗"))
+          : el("a",{href:safeUrl(x.url) || "#",target:"_blank",rel:"noopener",style:"color:inherit;text-decoration:none;min-width:0;grid-column:1 / 3"}, el("b",{}, x.titulo), el("span",{class:"meta",style:"display:block"}, (x.nota ? x.nota+" · " : "")+"Open ↗")),
+        S.isOwner ? el("button",{class:"btn sm",type:"button","aria-label":"Remove "+x.titulo,title:"Remove",onclick:async ()=>{
+          if (!confirm("Remove “"+x.titulo+"”?"+(x.ficheiro ? " The uploaded file is deleted too." : " The linked file itself is not deleted."))) return;
+          if (x.ficheiro && window.hoop?.docs) { try { await window.hoop.docs.remove(x.ficheiro); } catch (e) { toast("The file could not be deleted: "+e.message); return; } }
+          salvar((S.recursos||[]).filter(y => y.id !== x.id)); }},"×") : el("span",{})))))),
     add);
 }
+// Uploaded documents live in a private bucket: open them through a link that works for 10 minutes.
+async function abrirDoc(x){
+  const w = window.open("", "_blank");   // opened now, so the browser does not block it as a pop-up
+  try { const u = await window.hoop.docs.url(x.ficheiro); if (w) w.location = u; else location.href = u; }
+  catch (e) { if (w) w.close(); toast("The document could not be opened: "+e.message); }
+}
 function recursoForm(salvar){
+  const fileIn = el("input",{id:"r-file",type:"file",accept:".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg",
+    onchange:e=>{ const f = e.target.files[0]; const t = document.getElementById("r-tit"); if (f && t && !t.value) t.value = f.name.replace(/\.[^.]+$/,"").replace(/[-_]+/g," "); }});
   sheet("Add a document", el("div",{class:"fields"},
+    field("File (PDF, Word, PowerPoint…)", fileIn, "full"),
+    field("…or a link instead", el("input",{id:"r-url",type:"url",placeholder:"https://drive.google.com/…"}), "full"),
     field("Title", el("input",{id:"r-tit",required:true,autocomplete:"off",placeholder:"e.g. Intern manual, Player agreement 2026"}), "full"),
     field("Type", sel("r-tipo", REC_T.map(t => ({v:t,l:t})), "Manual")),
     field("Note (optional)", el("input",{id:"r-nota",autocomplete:"off",placeholder:"e.g. signed copy, version 2"})),
-    field("Link", el("input",{id:"r-url",type:"url",required:true,placeholder:"https://drive.google.com/…"}), "full"),
-    el("p",{class:"hint full",style:"margin:0"},"Paste a share link from Google Drive, Dropbox or OneDrive. Keep contracts shared only with the team.")),
+    el("p",{class:"hint full",style:"margin:0"},"Uploaded files are private: only the team can open them (max. 25 MB).")),
   async () => {
-    const titulo = val("r-tit"), url = val("r-url"); if (!titulo) return;
-    if (!/^https:\/\/\S+$/i.test(url)){ toast("The link must start with https://"); return; }
-    await salvar([...(S.recursos||[]), {id:Math.random().toString(36).slice(2,10), titulo, tipo:val("r-tipo"), nota:val("r-nota"), url, criado:now()}]); closeModal();
+    const titulo = val("r-tit"), url = val("r-url"), f = fileIn.files[0]; if (!titulo) return;
+    const item = {id:Math.random().toString(36).slice(2,10), titulo, tipo:val("r-tipo"), nota:val("r-nota"), criado:now()};
+    if (f) {
+      if (!window.hoop?.docs) { toast("Uploading is not available here."); return; }
+      toast("Uploading…");
+      try { item.ficheiro = await window.hoop.docs.upload(f); item.nomeFicheiro = f.name; } catch (e) { toast("Upload failed: "+e.message); return; }
+    } else if (/^https:\/\/\S+$/i.test(url)) item.url = url;
+    else { toast("Choose a file or paste a link that starts with https://"); return; }
+    await salvar([...(S.recursos||[]), item]); closeModal();
   });
 }
 // Sign-ups from the public front page (collection "inscricoes"). Staff add them as a coach / player or dismiss them.

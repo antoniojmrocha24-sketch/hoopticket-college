@@ -254,3 +254,23 @@ do $$ begin
     execute $p$create policy fotos_staff_delete on storage.objects for delete to authenticated using (bucket_id = 'fotos' and public.is_staff())$p$;
   end if;
 end $$;
+-- ───────────────────────── Storage (team documents: manuals, agreement, contracts) ─────────────────────────
+-- Private bucket: staff read through short-lived signed URLs; only admins upload or delete.
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('documentos', 'documentos', false, 26214400, array['application/pdf','application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'application/vnd.ms-powerpoint','application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'image/jpeg','image/png'])
+    on conflict (id) do update set public = false;
+    execute 'drop policy if exists documentos_staff_read on storage.objects';
+    execute 'drop policy if exists documentos_admin_insert on storage.objects';
+    execute 'drop policy if exists documentos_admin_delete on storage.objects';
+    execute $p$create policy documentos_staff_read on storage.objects for select to authenticated using (bucket_id = 'documentos' and public.is_staff())$p$;
+    execute $p$create policy documentos_admin_insert on storage.objects for insert to authenticated with check (bucket_id = 'documentos' and public.is_admin())$p$;
+    execute $p$create policy documentos_admin_delete on storage.objects for delete to authenticated using (bucket_id = 'documentos' and public.is_admin())$p$;
+  end if;
+end $$;

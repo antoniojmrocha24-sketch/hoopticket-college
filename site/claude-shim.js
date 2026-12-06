@@ -199,6 +199,24 @@
     inviteStaff: (email, nome, papel) => callInvite({ kind: "staff", email, nome, papel }),
     revokeCoach: treinadorId => callInvite({ kind: "coach-revoke", treinadorId }),
     previewPdf,
+    // Team documents (manuals, agreement, contracts) in the private "documentos" bucket: staff open them through a short-lived link.
+    docs: {
+      async upload(file) {
+        if (!file) throw new Error("Choose a file");
+        if (file.size > 25 * 1024 * 1024) throw new Error("The file is larger than 25 MB");
+        const ext = (file.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "pdf";
+        const path = new Date().toISOString().slice(0, 7) + "/" + rid() + "." + ext;
+        const { error } = await sb.storage.from("documentos").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+        if (error) throw fail(error);
+        return path;
+      },
+      async url(path) {
+        const { data, error } = await sb.storage.from("documentos").createSignedUrl(path, 600);
+        if (error) throw fail(error);
+        return data.signedUrl;
+      },
+      async remove(path) { const { error } = await sb.storage.from("documentos").remove([path]); if (error) throw fail(error); }
+    },
     resendProfiles: (treinadorId, ids) => callFn("send-profiles", { kind: "resend", treinadorId, ids }),
     portal: {
       me: () => rpc("portal_me"),
