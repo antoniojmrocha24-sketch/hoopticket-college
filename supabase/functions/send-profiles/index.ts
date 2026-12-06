@@ -64,7 +64,7 @@ function emailHtml(coach: Doc, players: Doc[]) {
 <p style="margin:0 0 14px">Hi${name ? " Coach " + esc(name) : " Coach"},</p>
 <p style="margin:0 0 14px">Thank you for your interest. Attached you'll find one PDF profile for each player you asked about:</p>
 <ul style="margin:0 0 16px;padding-left:20px">${list}</ul>
-<p style="margin:0 0 14px">A Hoopticket agent will call you within 1–2 business days to talk about them, share full-game footage and answer any questions.</p>
+<p style="margin:0 0 14px">A Hoopticket agent will call you within 1–2 business days to talk about them and answer any questions.</p>
 <p style="margin:0">Best regards,<br><b>Hoopticket College</b></p></td></tr>
 <tr><td style="background:#eaeefd;padding:14px 28px;font-size:12px;color:#5d6272">These profiles are confidential and prepared for you only. Player contacts and documents are shared by our team after the call.</td></tr>
 </table></td></tr></table></body></html>`;
