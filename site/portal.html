@@ -204,8 +204,7 @@ function page(){const j=S.jog.find(x=>x.id===S.open);if(!j){S.open=null;return s
     <section class="box"><h2>Academics</h2><dl class="dl">${row("High school",grad)}${row("Graduation year",j.gradYear)}${row("GPA (US 4.0)",j.gpaUS)}${row("English",j.engScore?(j.engTest||"Test")+" "+j.engScore:"")}${row("Enrollment",j.anoEntrada?(j.semestre||"Fall")+" "+j.anoEntrada:"")}</dl></section>
    </div>
    <section class="box"><h2>Video</h2>
-    ${isYT(j.video)?`<a class="vid" href="${esc(j.video)}" target="_blank" rel="noopener"><span>▶ Season highlights</span><span style="font-family:Archivo;text-transform:none;font-size:13px;opacity:.8">YouTube ↗</span></a>`:'<div class="vid off">Season highlights · available on request</div>'}
-    <div class="vid off">🔒 Full game · shared after your request</div></section>
+    ${isYT(j.video)?`<a class="vid" href="${esc(j.video)}" target="_blank" rel="noopener"><span>▶ Season highlights</span><span style="font-family:Archivo;text-transform:none;font-size:13px;opacity:.8">YouTube ↗</span></a>`:'<div class="vid off">Season highlights · available on request</div>'}</section>
    <p style="margin:0;font-size:13px;color:var(--muted)">Player contacts and documents are shared by Hoopticket after your request.</p></div>`;}
 function show(){$("#list").hidden=!!S.open;$("#page").hidden=!S.open;if(S.open)page();else{filters();list();}window.scrollTo({top:0});}
 async function toggleShort(id){if(!S.coach||asked(id))return;const on=inShort(id);const l=on?short().filter(x=>x!==id):short().concat([id]);

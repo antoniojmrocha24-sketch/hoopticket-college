@@ -378,42 +378,19 @@ const enviadosDe = t => Array.isArray(t.enviados) ? t.enviados : [];
 const toast = m => { const t = el("div",{class:"toast",role:"status"},m); $("#toastSlot").replaceChildren(t); setTimeout(()=>t.remove(),2200); };
 
 /* ---------- eligibility ---------- */
-const DOCS = [
- ["Academic",[["transcripts","Transcripts (9th grade onward)"],["diploma","High school diploma / proof of graduation"],["translations","Certified line-by-line English translations"],["ncaaReg","NCAA Eligibility Center registration"],["naiaReg","NAIA (PlayNAIA) registration"],["incred","InCred evaluation (NAIA internationals)"],["satact","SAT / ACT scores (if the school asks)"]]],
- ["English",[["engTest","English test result (TOEFL / IELTS / Duolingo)"]]],
- ["Immigration & finances",[["passport","Passport (valid 6+ months)"],["funds","Proof of funds / bank statement (English, < 6 months)"],["i20","Form I-20 (issued by the school)"],["visa","F-1 visa"],["sevis","SEVIS fee receipt"]]],
- ["Amateurism & club",[["amatQ","Amateurism questionnaire"],["payments","Record of all club payments and expenses"],["contract","Current club contract"],["release","Release / buyout agreement"],["loc","Letter of Clearance (FIBA)"]]],
- ["Medical",[["physical","Physical exam / medical records"],["immun","Immunization records"]]]
-];
-const DSTAT = [["missing","Missing"],["requested","Requested"],["received","Received"],["verified","Verified"],["na","Not needed"]];
-const docS = (j,k) => ((j.docs||{})[k]||{}).s || "missing";
-const okDoc = (j,k) => ["received","verified","na"].includes(docS(j,k));
-const LZ_T = {g:"Green",a:"Amber",r:"Red"};
+const LZ_T = {g:"Eligible",a:"Not checked",r:"Not eligible"};
+const FIN_T = {yes:"Needs financial help", no:"No financial help needed"};
+/* Eligibility is set by hand (Eligible yes / no / not checked) + whether the player needs financial help. */
 function elig(j){
-  const i = [];
-  const ad = okDoc(j,"transcripts") && okDoc(j,"diploma");
-  i.push(["Academics", j.gradStatus==="done" && ad ? "g" : (j.gradStatus || ad || okDoc(j,"transcripts")) ? "a" : "r",
-    j.gradStatus==="done" ? (ad ? "Graduated, transcripts and diploma in" : "Graduated, documents missing") : j.gradStatus==="final" ? "In final year" : j.gradStatus==="not" ? "Not graduating yet" : "Graduation status unknown"]);
-  i.push(["English", num(j.engScore)!=null || (j.engScore && String(j.engScore).trim()) ? "g" : (j.engTest && j.engTest!=="none") ? "a" : "r",
-    j.engScore ? (j.engTest||"Test")+" "+j.engScore : (j.engTest && j.engTest!=="none") ? j.engTest+" planned, no score yet" : "No English test"]);
-  i.push(["Amateurism", j.proPaid==="no" ? "g" : j.proPaid==="yes" ? "r" : "a",
-    j.proPaid==="no" ? "Never paid beyond expenses" : j.proPaid==="yes" ? "Paid by a club: needs NCAA/NAIA review" : "Payments not confirmed"]);
-  i.push(["Club", j.contratoClube==="none" || j.contratoClube==="released" ? "g" : "a",
-    j.contratoClube==="none" ? "No club contract" : j.contratoClube==="released" ? "Released from contract" : j.contratoClube==="active" ? "Active contract"+(j.buyout ? " · buyout "+j.buyout : "") : "Contract status unknown"]);
-  const reg = j.ncaaId || okDoc(j,"ncaaReg") || okDoc(j,"naiaReg") || okDoc(j,"incred");
-  i.push(["Registration", reg ? "g" : "a", reg ? (j.ncaaId ? "NCAA ID "+j.ncaaId : "Registered") : "Not registered (NCAA / NAIA)"]);
-  const pp = okDoc(j,"passport"), ff = okDoc(j,"funds");
-  i.push(["Passport & funds", pp && ff ? "g" : (pp || ff) ? "a" : "r", pp && ff ? "Passport and proof of funds in" : pp ? "Passport in, proof of funds missing" : ff ? "Proof of funds in, passport missing" : "Passport and proof of funds missing"]);
-  const all = i.some(x => x[1]==="r") ? "r" : i.some(x => x[1]==="a") ? "a" : "g";
-  return {all, items:i};
+  const all = j.elegivel==="yes" ? "g" : j.elegivel==="no" ? "r" : "a";
+  return {all, items:[]};
 }
 const lz = (c, t) => el("span",{class:"lz "+c,title:t||("Eligibility: "+LZ_T[c]),"aria-label":t||("Eligibility: "+LZ_T[c])});
 function eligBox(j){
   const e = elig(j);
-  const nDocs = DOCS.flatMap(g => g[1]).filter(([k]) => okDoc(j,k)).length, tDocs = DOCS.flatMap(g => g[1]).length;
   return el("div",{class:"elig"},
-    el("div",{class:"elig-h"}, lz(e.all), el("b",{}, "Eligibility: "+LZ_T[e.all]), el("span",{class:"meta"}, nDocs+" of "+tDocs+" documents in")),
-    el("div",{class:"elig-g"}, e.items.map(([l,c,t]) => el("div",{class:"elig-i"}, lz(c, l+": "+LZ_T[c]), el("b",{}, l), el("small",{}, t)))));
+    el("div",{class:"elig-h"}, lz(e.all), el("b",{}, LZ_T[e.all]), el("span",{class:"meta"}, "·"),
+      el("b",{style:"font:inherit;font-weight:700"}, FIN_T[j.ajudaFin] || "Financial help: not set")));
 }
 
 /* ---------- o motor: pedido do treinador → jogadores ---------- */
@@ -452,7 +429,7 @@ function avaliar(j, t, p){
   lim(j.tpp, p.tppMin, "", "3PT", "%");
   if (p.ano && String(j.anoEntrada||"") !== String(p.ano)) falhas.push(j.anoEntrada ? "enrolls "+j.anoEntrada : "no enrollment year");
   if (p.engReq && !j.engScore) falhas.push("no English test score");
-  if (p.eleg){ const e = elig(j).all; if ((p.eleg==="g" && e!=="g") || (p.eleg==="ga" && e==="r")) falhas.push("eligibility "+LZ_T[e].toLowerCase()); }
+  if (p.eleg){ const e = elig(j).all; if ((p.eleg==="g" && e!=="g") || (p.eleg==="ga" && e==="r")) falhas.push(LZ_T[e].toLowerCase()); }
   return falhas;
 }
 function resultados(t, p){
@@ -474,7 +451,7 @@ function resumoPed(p){
   [["ptsMin","PPG"],["astMin","APG"],["rebMin","RPG"],["jogosMin","GP"]].forEach(([k,l]) => { if (num(p[k]) != null) r.push(p[k]+"+ "+l); });
   if (num(p.fgpMin) != null) r.push(p.fgpMin+"%+ FG"); if (num(p.tppMin) != null) r.push(p.tppMin+"%+ 3PT");
   if (p.ano) r.push("Enrolls "+p.ano);
-  if (p.eleg) r.push(p.eleg === "g" ? "Eligibility green" : "Eligibility green/amber");
+  if (p.eleg) r.push(p.eleg === "g" ? "Eligible only" : "Eligible or not checked");
   if (p.engReq) r.push("English score");
   return r;
 }
@@ -597,7 +574,7 @@ function openSignup(x){
          responsavel:S.uid||"", responsavelEm:now(), etapa:"lead", etapaEm:now(), ...base,
          ...(acesso ? {portalAutorizado:true, portalAutorizadoEm:now(), portalAutorizadoPor:S.uid||""} : {})}
       : {nome:x.nome, posicao:x.posicao||"", genero:x.genero||"M", nacionalidade:x.nacionalidade||"", nascimento:x.nascimento||"", altura:num(x.altura) ?? null,
-         clube:x.clube||"", video:isYT(x.video) ? x.video : "", semestre:"Fall", docs:{},
+         clube:x.clube||"", video:isYT(x.video) ? x.video : "", semestre:"Fall",
          contacto:[x.email, x.telefone, x.emailPais ? "parent/guardian: "+x.emailPais : ""].filter(Boolean).join(" · "),
          notas:"Applied on the website on "+fmtD((x.criado||"").slice(0,10))+".", ...base};
     if (!(await write(async () => { await ref.set(d); await marcar("added", {ref:(coach ? "treinadores/" : "jogadores/")+ref.id}); }, coach ? "Coach added" : "Player added"))) return;
@@ -711,7 +688,7 @@ function emptyBox(txt, lbl, fn){ return el("div",{class:"empty"}, el("span",{},t
 const meuNome = () => (AS_LABEL || "").split(/[\s@]/)[0] || (slotDe(S.uid) || {}).label || (S.names[S.uid] || "").split(" ")[0] || "there";
 function faltaJog(j){ const f = [];
   if (!j.posicao) f.push("position"); if (!j.foto) f.push("photo"); if (!j.altura) f.push("height"); if (!j.nascimento) f.push("date of birth");
-  if (!j.video) f.push("season highlights"); if (!j.videoFull) f.push("full game"); if (num(j.pts) == null) f.push("stats");
+  if (!j.video) f.push("season highlights"); if (num(j.pts) == null) f.push("stats");
   return f; }
 function faltaCoach(t){ const f = [], k = etapaDe(t);
   if (["committed","lost"].includes(k)) return f;
@@ -844,16 +821,15 @@ function quickPlayer(){
     field("College start", sel("qp-ano",[{v:"",l:"Not sure"},...[y,y+1,y+2].map(a => ({v:String(a),l:"Fall "+a}))],"")),
     el("div",{class:"sec"},"Videos", el("small",{},"YouTube links. Both are needed before sending to a coach.")),
     field("Season highlights", el("input",{id:"qp-video",type:"url",placeholder:"https://youtu.be/…"}), "full"),
-    field("Full game", el("input",{id:"qp-vfull",type:"url",placeholder:"https://youtu.be/…"}), "full"),
-    el("p",{class:"hint full",style:"margin:0"},"Academics, English test and documents go in the full profile. Open the player any time to add them.")),
+    el("p",{class:"hint full",style:"margin:0"},"Academics and English test go in the full profile. Open the player any time to add them.")),
   async () => {
     const nome = val("qp-nome"); if (!nome){ toast("Add the player name"); return; }
     if (!posV){ toast("Choose the position"); return; }
-    const v1 = val("qp-video"), v2 = val("qp-vfull");
+    const v1 = val("qp-video");
     if ((v1 && !isYT(v1)) || (v2 && !isYT(v2))){ toast("Video links must be YouTube links (youtube.com or youtu.be)"); return; }
     const d = {nome, foto:ph.u, fotoOriginal:ph.orig, fotoCrop:ph.crop, posicao:posV, genero:val("qp-gen"), nacionalidade:val("qp-nac"), nascimento:val("qp-nasc"), altura:numVal("qp-alt"),
       clube:val("qp-clube"), liga:val("qp-liga"), pts:numVal("qp-pts"), ast:numVal("qp-ast"), reb:numVal("qp-reb"), anoEntrada:val("qp-ano"), semestre:"Fall",
-      video:v1, videoFull:v2, docs:{}, atualizado:now(), criado:now(), atualizadoPor:S.uid||"", criadoPor:S.uid||""};
+      video:v1, atualizado:now(), criado:now(), atualizadoPor:S.uid||"", criadoPor:S.uid||""};
     const ref = S.db.collection("jogadores").doc();
     await write(() => ref.set(d), "Player added");
     autoLog("player:"+ref.id, "Added player "+nome, "Player profile / data", {jogadorId:ref.id});
@@ -950,7 +926,7 @@ function viewJog(){
     S.modo === "cartoes" ? el("div",{}, [...POS.map(p => [p, POS_L[p], list.filter(j => j.posicao === p)]), ["","No position",list.filter(j => !POS.includes(j.posicao))]].filter(g => g[2].length).map(([p,l,js]) =>
       el("section",{class:"cd-sec"}, el("h3",{class:"cd-gh"}, p ? el("span",{class:"cd-ghp"},p) : null, l, el("small",{}, js.length+(js.length===1?" player":" players"))),
         el("div",{class:"cd-grid"}, js.map(j => el("button",{class:"cd-card",type:"button",onclick:()=>openPlayer(j)},
-          el("div",{style:"position:relative"}, foto(j,"cd-img"), j.posicao ? el("span",{class:"cd-pos"},j.posicao) : null, nEnv(j) ? el("span",{class:"cd-tag"},"Sent "+nEnv(j)+"×") : null, el("span",{class:"cd-lz lz "+elig(j).all,title:"Eligibility: "+LZ_T[elig(j).all]})),
+          el("div",{style:"position:relative"}, foto(j,"cd-img"), j.posicao ? el("span",{class:"cd-pos"},j.posicao) : null, nEnv(j) ? el("span",{class:"cd-tag"},"Sent "+nEnv(j)+"×") : null, el("span",{class:"cd-lz lz "+elig(j).all,title:LZ_T[elig(j).all]})),
           el("div",{class:"cd-name"}, j.nome), el("div",{class:"cd-sub"}, [j.nacionalidade, j.altura ? j.altura+" cm" : ""].filter(Boolean).join(" · ") || "—"))))))) :
     el("div",{class:"tablewrap"}, el("table",{},
       el("thead",{}, el("tr",{}, ["Elig.","Player","Pos.","Nationality","Height","Age","Enrolls","Team"].map(h => el("th",{},h)), ["GP","PPG","APG","RPG"].map(h => el("th",{class:"num"},h)))),
@@ -1103,7 +1079,7 @@ function coachPanel(t, nav){
     el("option",{value:""},"Any"), [...new Set([...anos, ...(p.ano ? [String(p.ano)] : [])])].map(a => el("option",{value:a,selected:String(p.ano)===a || null},"Enrolls "+a)));
   const envChk = el("button",{class:"chip",type:"button","aria-pressed":String(!!p.esconderEnviados),onclick:()=>{ envChk.setAttribute("aria-pressed",String(!p.esconderEnviados)); set("esconderEnviados", !p.esconderEnviados); }},"Hide players already sent");
   const elegSel = el("select",{class:"inp","aria-label":"Eligibility",style:"width:100%",onchange:e=>set("eleg", e.target.value)},
-    [["","Any"],["ga","Green or amber"],["g","Green only"]].map(([v,l]) => el("option",{value:v,selected:(p.eleg||"")===v || null},l)));
+    [["","Any"],["ga","Eligible or not checked"],["g","Eligible only"]].map(([v,l]) => el("option",{value:v,selected:(p.eleg||"")===v || null},l)));
   const engChk = el("button",{class:"chip",type:"button","aria-pressed":String(!!p.engReq),onclick:()=>{ engChk.setAttribute("aria-pressed",String(!p.engReq)); set("engReq", !p.engReq); }},"Must have a test score");
   const limpar = () => { Object.assign(p, PED0()); guardarNeeds(t, needs, true); render(); };
   draw();
@@ -1187,7 +1163,6 @@ function perfilTexto(j){
   if (num(j.fgp) != null || num(j.tpp) != null) L.push("Shooting: "+[num(j.fgp)!=null ? j.fgp+"% FG" : "", num(j.tpp)!=null ? j.tpp+"% 3PT" : ""].filter(Boolean).join(" · "));
   if (j.selecao) L.push("National team: "+j.selecao);
   if (safeUrl(j.video)) L.push("Highlights: "+j.video);
-  if (safeUrl(j.videoFull)) L.push("Full game: "+j.videoFull);
   if (j.refNome) L.push("Reference: "+j.refNome+(j.refContacto ? " ("+j.refContacto+")" : ""));
   return L.join("\n");
 }
@@ -1211,12 +1186,12 @@ function okFinal(t){
   const ns = needsDe(t).map((n,i) => ({n,i})).filter(x => !x.n.filled && nCrit(x.n.pedido) > 0)
     .map(({n,i}) => ({id:n.id, label:needLabel(n,i), players:resultados(t, n.pedido).ok}));
   const tot = ns.reduce((a,x) => a + x.players.length, 0);
-  const semVid = ns.flatMap(x => x.players).filter(j => !isYT(j.video) || !isYT(j.videoFull));
+  const semVid = ns.flatMap(x => x.players).filter(j => !isYT(j.video));
   modal(el("div",{class:"sheet",role:"dialog","aria-label":"Final OK"},
     el("div",{class:"row"}, el("h2",{},"Final OK · "+t.nome), el("button",{class:"btn",type:"button","aria-label":"Close",onclick:closeModal},"✕")),
-    el("p",{class:"hint",style:"margin:0"}, "Add the season highlights and full game links to each player before confirming. These players go into the PDF and the Gmail draft for "+(t.email ? t.email : "this coach (add the coach's email first)")+". Nothing is sent: the draft waits in Gmail for you."),
+    el("p",{class:"hint",style:"margin:0"}, "Add the season highlights link to each player before confirming. These players go into the PDF and the Gmail draft for "+(t.email ? t.email : "this coach (add the coach's email first)")+". Nothing is sent: the draft waits in Gmail for you."),
     ns.map(x => el("div",{class:"box",style:"padding:12px"}, el("h3",{}, x.label+" · "+x.players.length),
-      x.players.length ? el("div",{class:"chips"}, x.players.map(j => { const miss = [!isYT(j.video) && "season highlights", !isYT(j.videoFull) && "full game"].filter(Boolean); return el("span",{class:"chip tag",style:"padding-right:13px",title:miss.length ? "Missing link: "+miss.join(", ") : null}, lz(elig(j).all), " "+j.nome, miss.length ? el("span",{style:"color:var(--bad);font-weight:600"}," · no "+miss.join(" / ")+" link") : null); })) : el("span",{class:"meta"},"No players for this need."))),
+      x.players.length ? el("div",{class:"chips"}, x.players.map(j => { const miss = [!isYT(j.video) && "season highlights"].filter(Boolean); return el("span",{class:"chip tag",style:"padding-right:13px",title:miss.length ? "Missing link: "+miss.join(", ") : null}, lz(elig(j).all), " "+j.nome, miss.length ? el("span",{style:"color:var(--bad);font-weight:600"}," · no "+miss.join(" / ")+" link") : null); })) : el("span",{class:"meta"},"No players for this need."))),
     el("div",{class:"actions"}, el("span",{}), el("div",{class:"r"}, el("button",{class:"btn",type:"button",onclick:closeModal},"Cancel"),
       semVid.length ? el("span",{class:"miss",style:"align-self:center"}, semVid.length+(semVid.length===1?" player needs":" players need")+" YouTube links first") : null,
       el("button",{class:"btn primary",type:"button",disabled:(!tot || semVid.length) || null,onclick:()=>write(() => S.db.collection("treinadores").doc(t.id).update({okFinal:{status:"ready", d:now(), needs:ns.map(x => ({id:x.id, label:x.label, players:x.players.map(j => j.id)}))}, ...(() => { const ne = novaEtapa(t, "proposed"); return ne ? {...ne, etapaEm:now()} : {}; })(), atualizado:now()}), "Final OK saved").then(() => autoLog("okfinal:"+t.id, "Final OK for "+t.nome+" · "+tot+(tot===1?" player":" players"), "Coach outreach", {treinadorId:t.id, detalhe:ns.map(x => x.label+": "+x.players.map(j => j.nome).join(", ")).join("\n")}))},"Confirm "+tot+(tot===1?" player":" players"))))));
@@ -1264,7 +1239,6 @@ const strip = o => { const {id, ...r} = o; return r; };
 function openPlayer(j){
   if (!j) return quickPlayer();
   const p = j || {}; const ph = {u:p.foto || "", orig:p.fotoOriginal || "", crop:p.fotoCrop || null};
-  const docs = JSON.parse(JSON.stringify(p.docs || {}));
   const fprev = el("div",{style:"display:flex;align-items:center;gap:12px;flex-wrap:wrap"});
   const drawF = () => fprev.replaceChildren(foto({...p, foto:ph.u},"ph"), S.assets && S.canWrite ? photoControls(ph, drawF) : null,
     p.id ? el("button",{class:"btn",type:"button",title:"The PDF coaches receive by email (saved data)",onclick:()=>previewPdf(p.id)},"Coach PDF") : null);
@@ -1272,33 +1246,22 @@ function openPlayer(j){
   const T = (id, v, o) => el("input",{id, value:v ?? "", autocomplete:"off", ...(o||{})});
   const N = (id, v, ph) => T(id, v, {type:"text", inputmode:"decimal", placeholder:ph||""});
   const sec = (t, sub) => el("div",{class:"sec"}, t, sub ? el("small",{}, sub) : null);
-  const docRows = DOCS.map(([g, list]) => [sec(g), list.map(([k, l]) => {
-    const d = docs[k] = docs[k] || {s:"missing"};
-    const st = el("select",{"aria-label":l+" status",class:"s-"+d.s,disabled:!S.canWrite || null,onchange:e=>{ d.s = e.target.value; st.className = "s-"+d.s; drawE(); }},
-      DSTAT.map(([v,t]) => el("option",{value:v,selected:d.s===v || null},t)));
-    const act = el("div",{class:"dact"});
-    const drawA = () => act.replaceChildren(
-      safeUrl(d.url) ? el("a",{class:"btn sm",href:d.url,target:"_blank",rel:"noopener"},"View file") : null,
-      S.assets && S.canWrite ? el("label",{class:"btn sm",style:"cursor:pointer"}, d.url ? "Replace" : "Upload",
-        el("input",{type:"file",accept:"application/pdf,image/*",hidden:true,onchange:async e => { const f = e.target.files[0]; if (!f) return;
-          try { toast("Uploading…"); const r = await S.assets.upload(f); d.url = r.url; d.nome = f.name; d.d = hoje(); if (d.s === "missing" || d.s === "requested"){ d.s = "received"; st.value = "received"; st.className = "s-received"; } drawA(); drawE(); toast("Uploaded · tap Save"); } catch(err){ toast("Upload failed"); } }})) : null);
-    drawA();
-    return el("div",{class:"drow"}, el("span",{}, l), st, act);
-  })]);
   const eWrap = el("div",{class:"full"});
   const collect = () => ({...strip(p), nome:val("p-nome"), foto:ph.u, fotoOriginal:ph.orig, fotoCrop:ph.crop, posicao:val("p-pos"), posicao2:val("p-pos2"), genero:val("p-gen"), nacionalidade:val("p-nac"), nascimento:val("p-nasc"),
     altura:numVal("p-alt"), envergadura:numVal("p-env"), peso:numVal("p-peso"), mao:val("p-mao"),
     clube:val("p-clube"), liga:val("p-liga"), jogos:numVal("p-jogos"), pts:numVal("p-pts"), ast:numVal("p-ast"), reb:numVal("p-reb"), fgp:numVal("p-fgp"), tpp:numVal("p-tpp"),
-    video:val("p-video"), videoFull:val("p-vfull"), selecao:val("p-sel"), lesoes:val("p-les"),
+    video:val("p-video"), selecao:val("p-sel"), lesoes:val("p-les"),
     gradStatus:val("p-grad"), gradYear:val("p-gyear"), gpa:val("p-gpa"), gpaUS:numVal("p-gpaus"), anoEntrada:val("p-ano"), semestre:val("p-sem"), ncaaId:val("p-ncaa"), satact:val("p-sat"),
     engTest:val("p-engt"), engScore:val("p-engs"), engDate:val("p-engd"),
     contratoClube:val("p-contr"), contratoAte:val("p-contrate"), buyout:val("p-buy"), proPaid:val("p-paid"), proDetalhes:val("p-paidd"),
-    bolsa:val("p-bolsa"), familiaUSD:numVal("p-fam"),
-    refNome:val("p-refn"), refContacto:val("p-refc"), contacto:val("p-cont"), notas:val("p-notas"), docs});
+    elegivel:val("p-eleg"), ajudaFin:val("p-fin"),
+    refNome:val("p-refn"), refContacto:val("p-refc"), contacto:val("p-cont"), notas:val("p-notas")});
   const drawE = () => eWrap.replaceChildren(eligBox(collect()));
   const body = el("div",{class:"fields"},
     el("datalist",{id:"dl-pnac"}, NACS.map(n => el("option",{value:n}))),
     eWrap,
+    field("Eligible", sel("p-eleg",[{v:"",l:"Not checked"},{v:"yes",l:"Yes"},{v:"no",l:"No"}],p.elegivel||"")),
+    field("Needs financial help", sel("p-fin",[{v:"",l:"—"},{v:"yes",l:"Yes"},{v:"no",l:"No"}],p.ajudaFin||"")),
     sec("Player"),
     field("Name", T("p-nome", p.nome, {required:true}), "full"),
     el("div",{class:"full"}, fprev),
@@ -1321,7 +1284,6 @@ function openPlayer(j){
     field("FG %", N("p-fgp", p.fgp, "e.g. 47")),
     field("3PT %", N("p-tpp", p.tpp, "e.g. 36")),
     field("Season highlights (YouTube link)", T("p-video", p.video, {type:"url",placeholder:"https://youtu.be/…"}), "full"),
-    field("Full game (YouTube link)", T("p-vfull", p.videoFull, {type:"url",placeholder:"https://youtu.be/…"}), "full"),
     field("National team", T("p-sel", p.selecao, {placeholder:"e.g. France U18 (2025)"})),
     field("Injuries", T("p-les", p.lesoes, {placeholder:"None, or what and when"})),
     sec("Academics"),
@@ -1343,16 +1305,11 @@ function openPlayer(j){
     field("Buyout", T("p-buy", p.buyout, {placeholder:"e.g. €20,000 or none"})),
     field("Ever paid by a club beyond expenses?", sel("p-paid",[{v:"",l:"Not confirmed"},{v:"no",l:"No"},{v:"yes",l:"Yes"}],p.proPaid||"")),
     field("Payment details", el("textarea",{id:"p-paidd",placeholder:"Salaries, bonuses, housing, car… per season"},p.proDetalhes||""), "full"),
-    sec("Finances"),
-    field("Scholarship needed", sel("p-bolsa",[{v:"",l:"—"},{v:"Full",l:"Full"},{v:"Partial",l:"Partial"},{v:"None",l:"Not needed"}],p.bolsa||"")),
-    field("Family can cover (USD / year)", N("p-fam", p.familiaUSD, "e.g. 8000")),
     sec("Reference & contact"),
     field("Reference (coach)", T("p-refn", p.refNome)),
     field("Reference contact", T("p-refc", p.refContacto)),
     field("Player contact", T("p-cont", p.contacto), "full"),
     field("Notes", el("textarea",{id:"p-notas"},p.notas||""), "full"),
-    sec("Documents", "Upload a file and it is marked as received"),
-    docRows,
     j ? el("div",{class:"full chips",style:"margin-top:8px"}, el("button",{class:"btn",type:"button",onclick:()=>partilhar([j])},"View profile text"),
       S.trein.filter(t => enviadosDe(t).some(e => e.j === j.id)).map(t => el("span",{class:"pill p-acc"},"Sent to "+t.nome))) : null);
   body.addEventListener("input", () => drawE()); body.addEventListener("change", () => drawE());
@@ -1360,7 +1317,7 @@ function openPlayer(j){
   async () => {
     const d = {...collect(), atualizado:now(), criado:p.criado||now()};
     if (!d.nome) return;
-    if ((d.video && !isYT(d.video)) || (d.videoFull && !isYT(d.videoFull))){ toast("Video links must be YouTube links (youtube.com or youtu.be)"); return; }
+    if (d.video && !isYT(d.video)){ toast("Video links must be YouTube links (youtube.com or youtu.be)"); return; }
     const ref = p.id ? S.db.collection("jogadores").doc(p.id) : S.db.collection("jogadores").doc();
     d.atualizadoPor = S.uid || ""; if (!p.id) d.criadoPor = S.uid || "";
     await write(() => ref.set(d), j ? "Player saved" : "Player added");
@@ -1431,15 +1388,14 @@ async function autoLog(key, titulo, tipo, extra){
   } catch(e){}
 }
 const LBL = {nome:"name",foto:"photo",fotoOriginal:"photo",fotoCrop:"photo crop",posicao:"position",posicao2:"second position",nacionalidade:"nationality",nascimento:"date of birth",altura:"height",envergadura:"wingspan",peso:"weight",mao:"hand",
-  clube:"team",liga:"league",jogos:"games",pts:"points",ast:"assists",reb:"rebounds",fgp:"FG%",tpp:"3PT%",video:"season highlights link",videoFull:"full game link",selecao:"national team",lesoes:"injuries",
+  clube:"team",liga:"league",jogos:"games",pts:"points",ast:"assists",reb:"rebounds",fgp:"FG%",tpp:"3PT%",video:"season highlights link",selecao:"national team",lesoes:"injuries",
   gradStatus:"high school status",gradYear:"graduation year",gpa:"grades",gpaUS:"GPA",curso:"major",satact:"SAT/ACT",anoEntrada:"enrollment year",ncaaId:"NCAA ID",engTest:"English test",engScore:"English score",
-  contratoClube:"club contract",buyout:"buyout",proPaid:"amateurism answer",bolsa:"scholarship",familiaUSD:"family budget",refNome:"reference",refContacto:"reference contact",contacto:"contact",notas:"notes"};
+  contratoClube:"club contract",buyout:"buyout",proPaid:"amateurism answer",elegivel:"eligible",ajudaFin:"financial help",refNome:"reference",refContacto:"reference contact",contacto:"contact",notas:"notes"};
 function diffJog(p, d){
   const ch = Object.keys(LBL).filter(k => String(p[k] ?? "") !== String(d[k] ?? "")).map(k => LBL[k]);
   if (JSON.stringify((p.colocacao||{}).passos||{}) !== JSON.stringify((d.colocacao||{}).passos||{}) || ((p.colocacao||{}).treinadorId||"") !== ((d.colocacao||{}).treinadorId||"")) ch.push("placement checklist");
-  const docs = DOCS.flatMap(g => g[1]).filter(([k]) => docS(p,k) !== docS(d,k) || (((p.docs||{})[k]||{}).url||"") !== (((d.docs||{})[k]||{}).url||""))
-    .map(([k,l]) => l.split(" (")[0]+": "+(DSTAT.find(x => x[0] === docS(d,k))||[,""])[1]);
-  const tipo = !ch.length && docs.length ? "Documents" : ch.length && ch.every(x => /link/.test(x)) && !docs.length ? "Videos" : "Player profile / data";
+  const docs = [];
+  const tipo = ch.length && ch.every(x => /link/.test(x)) ? "Videos" : "Player profile / data";
   return {ch, docs, tipo, txt:[ch.length ? "Changed: "+ch.join(", ") : "", ...docs].filter(Boolean).join("\n")};
 }
 

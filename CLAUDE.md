@@ -12,7 +12,7 @@ Everything user-facing is in English. Brand: blue #5070f0, black #0d0d10, white;
   - Tabs: Overview (fits one screen), Players, Coaches, Team (admin only).
   - Coaches: a sortable table (filters All/Mine/No owner/Late/Never contacted/Portal request, 50 per page; interns default to Mine) and a side panel per coach with tabs "Pipeline & contacts" and "Needs" (‹ › / ↑ ↓ move between coaches, Esc closes; full screen on phones).
     Several "needs" per coach, each with criteria that filter players live; pipeline stages; contact log with mandatory next step + date; standard step timings (definicoes/prazos).
-  - Players: full profile, 20-document checklist, eligibility traffic light, YouTube links (season highlights + full game). No "Intended major" field and no Placement section (removed; any old `curso` / `colocacao` values are kept in the data but not shown).
+  - Players: full profile, eligibility set by hand (`elegivel` yes | no | empty = not checked → green / red / amber light, used by the cards and the needs filter) + `ajudaFin` (needs financial help yes | no), one YouTube link (season highlights). Removed: Intended major, Placement, the document checklist, the full game link and the Finances section; old `curso`, `colocacao`, `docs`, `videoFull`, `bolsa`, `familiaUSD` values stay in the data but are not shown.
   - Final OK (admin only) → António makes the coach PDF + Gmail draft; interns send and log.
   - Team (fits one screen): person cards (Everyone, admin, full view, interns A–Z; click to filter) + tabs Review / Steps / Late / Deadlines met / Settings (Access, Step timings, Coach owners).
 - `site/portal.html` – Coach Portal: coaches browse players, mark "I'm interested", request a PDF; requests show up in the dashboard (Portal requests).
