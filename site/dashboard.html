@@ -260,7 +260,7 @@ details.near summary{cursor:pointer;font:600 1rem var(--display);text-transform:
 .bell{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}.bell svg{width:20px;height:20px}.bell .bdg{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font:700 .72rem/20px Archivo,sans-serif;text-align:center}
 .ndot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:6px;vertical-align:middle;flex:none}
 #portalBox.flash{animation:pbflash 1.8s ease}@keyframes pbflash{0%,45%{box-shadow:0 0 0 3px var(--bad)}100%{box-shadow:none}}
-.ovh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ovh .hint{font-size:.8rem;margin:1px 0 0}
+.ovh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ovh>*:last-child{flex:none}.ovh .hint{font-size:.8rem;margin:1px 0 0}
 .ovbody{min-height:0}
 .ov.fit .ovbody{overflow:auto;overscroll-behavior:contain}
 .ov:not(.fit) .ovbody{max-height:420px;overflow:auto}
@@ -526,13 +526,13 @@ function viewOverview(){
   // boxes
   const todoSw = mgr ? el("span",{class:"chips",style:"gap:4px;flex-wrap:nowrap"},
     [["all","Everyone"],["mine","Mine"]].map(([v,l]) => el("button",{class:"chip",type:"button",style:"min-height:30px;padding:0 10px;font-size:.78rem","aria-pressed":String((v==="mine") === !!S.todoMine),onclick:()=>{ S.todoMine = v === "mine"; render(); }}, l))) : null;
-  const bTodo = box(mgr ? "To do now" : "My to do today", mgr ? (S.todoMine ? "Yours and unassigned. Due today or late." : "Due today or late. Yours first.") : "Your calls and follow-ups (and unassigned ones). Due today or late.",
+  const bTodo = box(mgr ? "Contact coaches" : "My coaches to contact", mgr ? (S.todoMine ? "Due today or late, yours and unassigned, plus new coaches." : "Due today or late, yours first, plus new coaches.") : "Your calls and follow-ups (and unassigned ones) due today or late, plus coaches not contacted yet.",
     !hojeL.length && !semC.length ? vazio(S.jog.length || S.trein.length ? "Nothing due. Nice work." : "Start by adding a coach or a player.") :
     el("div",{}, hojeL.map(fuRow), semC.map(t => el("div",{class:"lrow",style:"cursor:default"}, el("span",{class:"big",style:"font-size:.95rem;color:var(--warn)"},"New"),
       el("span",{}, el("b",{},"First contact · "+t.nome), el("span",{class:"meta"}, t.universidade || "")),
       S.canWrite ? el("button",{class:"btn sm primary",type:"button",onclick:()=>openContact(t)},"Log it") : el("span",{})))),
     el("span",{style:"display:flex;gap:6px;align-items:center"}, todoSw, hojeL.length + semC.length ? el("span",{class:"pill p-bad"}, hojeL.length + semC.length) : null));
-  const bGaps = box("Fill the gaps", "Missing information. Tap to complete.",
+  const bGaps = box("Complete player info", "Profiles missing information. Tap one to fill it in.",
     !jf.length && !cf.length ? vazio("Everything is complete.") :
     el("div",{}, jf.map(x => el("button",{class:"lrow",type:"button",onclick:()=>openPlayer(x.j)},
         el("span",{class:"pill p-acc"},"Player"), el("span",{}, el("b",{}, x.j.nome), el("span",{class:"miss"}, x.f.map(f => el("span",{class:"pill p-warn"}, f)))), el("span",{class:"meta"},"›"))),
