@@ -255,6 +255,8 @@ details.near summary{cursor:pointer;font:600 1rem var(--display);text-transform:
 .ovgrid{display:grid;gap:12px;min-height:0}
 .ovgrid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ovgrid.c4{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.ovgrid.c4.r1{grid-template-rows:minmax(0,1fr)}
+.ov:not(.fit) .ovgrid.r1>.ovb .ovbody{max-height:680px}
 .ovcol{display:grid;gap:12px;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .ovb{padding:12px 14px;gap:6px;grid-template-rows:auto minmax(0,1fr);min-height:0}
 .bell{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}.bell svg{width:20px;height:20px}.bell .bdg{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font:700 .72rem/20px Archivo,sans-serif;text-align:center}
@@ -568,7 +570,9 @@ function viewOverview(){
   return el("div",{class:"ov"}, head,
     el("div",{class:"board b5"}, st(S.jog.length,"Players",null,()=>go("jog")), st(S.trein.length,"Coaches",null,()=>go("trein")), st(ab.length,"Open needs","var(--accent)"),
       st(hojeL.length,"Due today / late", hojeL.length ? "var(--bad)" : ""), st(pr.length,"Portal requests", pr.length ? "var(--accent)" : "")),
-    el("div",{class:"ovgrid c4"}, bTodo, bGaps, bPortal, bSends, Object.assign(recursosOv(), {style:"grid-column:span 2"}), Object.assign(signupsOv(), {style:"grid-column:span 2"})));
+    el("div",{class:"ovgrid c4 r1"}, bTodo, bGaps,
+      el("div",{class:"ovcol",style:"grid-template-rows:minmax(0,1fr) minmax(0,1fr)"}, bPortal, recursosOv()),
+      el("div",{class:"ovcol",style:"grid-template-rows:minmax(0,1fr) minmax(0,1fr)"}, bSends, signupsOv())));
 }
 // Team documents: how-to manuals, the Hoopticket agreement, contracts. Stored as links (Google Drive, Dropbox…) in definicoes/recursos;
 // files are not uploaded here because the photo storage is public. Everyone on the team can open them; the admin adds and removes.
