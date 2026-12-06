@@ -134,17 +134,19 @@ td.num,th.num{text-align:right}td.num{font:600 1.05rem var(--display)}
 .ct-own{min-height:28px;padding:1px 6px;font-size:.85rem;width:auto}
 .ct-lay.open .ct-x{display:none}.ct-lay.open .ct-sc{max-width:140px}
 .ct-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:.85rem;color:var(--muted)}
-.ct-dr{position:sticky;top:12px;height:calc(100vh - 24px);min-height:300px;overflow:auto;overscroll-behavior:contain;border-radius:var(--r)}
+.ct-dr{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;border-radius:var(--r)}
 .ct-dr .tr-main{gap:12px}
-.ct-dr .thead{position:sticky;top:0;z-index:2}
-.ct-nav{display:flex;gap:6px;align-items:center;flex:1 1 100%}.ct-nav .meta{flex:1}.ct-nav .btn{min-width:36px}
+.ct-dr .thead{gap:10px;padding:12px 14px}
+.ct-top{display:flex;gap:10px;align-items:flex-start;flex:1 1 100%;min-width:0}.ct-top>div:first-child{flex:1;min-width:0}
+.ct-nav{display:flex;gap:6px;align-items:center;flex:none}.ct-nav .btn{min-width:34px;min-height:34px;padding:0 8px}
+.ct-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%}.ct-act .sp{flex:1}
 .ct-hsel{background:var(--accent-soft);color:inherit;border:0;border-radius:8px;padding:4px 8px;font:inherit;font-size:.85rem}
 .thead .ct-hsel{background:#1d2645;color:#fff}
 .ct-tabs{display:flex;border-bottom:1px solid var(--line)}
 .ct-tabs button{flex:1;min-height:44px;border:0;background:transparent;font:600 .95rem var(--body,inherit);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
 .ct-tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--brand)}
 @media (max-width:1000px){.ct-lay.open{grid-template-columns:minmax(0,1fr)}
-  .ct-dr{position:fixed;inset:0;z-index:50;height:auto;min-height:0;border-radius:0;background:var(--bg);padding:0 12px 24px}}
+  .ct-dr{position:fixed;inset:0;z-index:50;height:auto;min-height:0;max-height:none;border-radius:0;background:var(--bg);padding:12px 12px 24px}}
 .tr-lay{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:900px){.tr-lay{grid-template-columns:1fr}}
 .tr-list{display:grid;gap:8px;position:sticky;top:12px}
@@ -1144,9 +1146,10 @@ function coachPanel(t, nav){
     [["pipe","Pipeline & contacts"],["needs","Needs · "+openNeeds(t).length]].map(([v,l]) => el("button",{role:"tab",type:"button","aria-selected":String(tab===v),onclick:()=>{ S.tTab = v; S.ctDrScroll = 0; render(); }}, l)));
   return el("div",{class:"tr-main"},
     el("div",{class:"thead"},
-      nav ? el("div",{class:"ct-nav"}, el("span",{class:"meta"}, nav.pos), el("button",{class:"btn sm",type:"button","aria-label":"Previous coach",onclick:nav.prev},"‹"), el("button",{class:"btn sm",type:"button","aria-label":"Next coach",onclick:nav.next},"›"), el("button",{class:"btn sm",type:"button","aria-label":"Close",onclick:nav.close},"✕")) : null,
-      el("div",{style:"flex:1 1 100%"}, el("h2",{}, t.nome), el("div",{class:"meta"}, [t.cargo, t.universidade, t.divisao, t.genero==="F" ? "Women's" : "Men's"].filter(Boolean).join(" · ")+(contactos ? " · "+contactos : ""))),
-      el("div",{class:"chips",style:"flex:1 1 100%"}, dono, el("span",{style:"flex:1"}), S.canWrite && S.isMgr && openNeeds(t).length ? el("button",{class:"btn sm primary",type:"button",style:"border-color:var(--brand)",onclick:()=>okFinal(t)},"Final OK") : null,
+      el("div",{class:"ct-top"},
+        el("div",{}, nav ? el("div",{class:"meta",style:"font-size:.8rem"}, nav.pos) : null, el("h2",{}, t.nome), el("div",{class:"meta"}, [t.cargo, t.universidade, t.divisao, t.genero==="F" ? "Women's" : "Men's"].filter(Boolean).join(" · ")+(contactos ? " · "+contactos : ""))),
+        nav ? el("div",{class:"ct-nav"}, el("button",{class:"btn sm",type:"button","aria-label":"Previous coach",onclick:nav.prev},"‹"), el("button",{class:"btn sm",type:"button","aria-label":"Next coach",onclick:nav.next},"›"), el("button",{class:"btn sm",type:"button","aria-label":"Close",onclick:nav.close},"✕")) : null),
+      el("div",{class:"ct-act"}, dono, el("span",{class:"sp"}), S.canWrite && S.isMgr && openNeeds(t).length ? el("button",{class:"btn sm primary",type:"button",style:"border-color:var(--brand)",onclick:()=>okFinal(t)},"Final OK") : null,
         S.canWrite && openNeeds(t).length ? el("button",{class:"btn sm",type:"button",onclick:()=>partilharNeeds(t)},"Copy all needs") : null,
         el("button",{class:"btn sm",type:"button",onclick:()=>openCoach(t)},"Edit coach"))),
     tabBar,
